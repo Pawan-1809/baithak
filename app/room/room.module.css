@@ -126,10 +126,7 @@
   background: var(--stage);
   padding: 10px;
   /* recessed: the stage sits inside the shell, not on top of it */
-  box-shadow:
-    inset 0 1px 0 rgba(255, 255, 255, 0.045),
-    inset 0 22px 48px -28px rgba(0, 0, 0, 0.9),
-    0 1px 0 rgba(255, 255, 255, 0.03);
+  box-shadow: var(--stage-inset);
   border: 1px solid var(--stage-edge);
   overflow: hidden;
 }

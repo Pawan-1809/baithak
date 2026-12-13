@@ -7,6 +7,8 @@
   --surface-lift: #221f1d;
   --stage: #0a0a09;
   --stage-edge: rgba(255, 255, 255, 0.07);
+  --stage-inset: inset 0 1px 0 rgba(255, 255, 255, 0.045), inset 0 22px 48px -28px rgba(0, 0, 0, 0.9),
+    0 1px 0 rgba(255, 255, 255, 0.03);
 
   /* text */
   --sheet: rgba(18, 17, 16, 0.94);
@@ -154,8 +156,11 @@ h1, h2, h3 { margin: 0; font-weight: 500; }
   --base-2: #efe8dc;
   --surface: #fbf8f2;
   --surface-lift: #ffffff;
-  --stage: #171614;
-  --stage-edge: rgba(25, 24, 22, 0.14);
+  /* light mode recesses with a soft neutral grey, not a black frame */
+  --stage: #e5ded2;
+  --stage-edge: rgba(25, 24, 22, 0.10);
+  --stage-inset: inset 0 1px 0 rgba(255, 255, 255, 0.85), inset 0 18px 36px -26px rgba(74, 62, 48, 0.35),
+    0 1px 0 rgba(255, 255, 255, 0.6);
   --sheet: rgba(252, 250, 247, 0.96);
   --ink: #191816;
   --ink-soft: #45413c;
@@ -171,4 +176,4 @@ h1, h2, h3 { margin: 0; font-weight: 500; }
   --glass-top: rgba(255, 255, 255, 0.7);
   --glass-shadow: 0 1px 2px rgba(25, 24, 22, 0.07), 0 16px 40px -24px rgba(25, 24, 22, 0.45);
 }
-[data-theme="light"] .tile { background: #12110f; }
+[data-theme="light"] .tile { background: #1f1c19; }
