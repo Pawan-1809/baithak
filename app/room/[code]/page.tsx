@@ -168,11 +168,15 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   // Who gets the big tile: a screen share always wins, then whoever is loudest.
   // The speaker is held for a moment so the spotlight does not flicker between
   // two people breathing at the same level.
-  const levelOf = (p: Participant) => (p.isSelf ? call.micLevel : call.levels[p.id] ?? 0);
+  // Your own face is never the big one while someone else is in the room:
+  // the spotlight follows the loudest other person, then whoever spoke last,
+  // then just the first other person. Only a screen share outranks that, and
+  // your own share counts, because then the thing to look at is the screen.
+  const remotes = people.filter((p) => !p.isSelf);
   let loudest: Participant | null = null;
   let top = 0.015;
-  for (const p of people) {
-    const l = levelOf(p);
+  for (const p of remotes) {
+    const l = call.levels[p.id] ?? 0;
     if (l > top) {
       top = l;
       loudest = p;
@@ -184,9 +188,9 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   } else if (loudest) {
     spotRef.current.at = now;
   }
-  const held = people.find((p) => p.id === spotRef.current.id);
+  const held = remotes.find((p) => p.id === spotRef.current.id) ?? remotes[0];
   const sharer = people.find((p) => p.screenOn);
-  const spotlight = sharer ?? held ?? people.find((p) => !p.isSelf) ?? people[0];
+  const spotlight = sharer ?? held ?? people[0];
   const others = people.filter((p) => p.id !== spotlight.id);
 
   function enterFullscreen() {
