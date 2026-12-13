@@ -3,8 +3,10 @@ import { serverEnv } from "@/lib/env";
 
 export const maxDuration = 60;
 
-const MODEL = "gemini-3.5-flash";
-const ENDPOINT = `https://generativelanguage.googleapis.com/v1beta/models/${MODEL}:generateContent`;
+// Free tier models get busy. Try in order rather than failing the meeting.
+const MODELS = ["gemini-3.5-flash", "gemini-3.1-flash-lite", "gemini-flash-lite-latest"];
+const endpointFor = (model: string) =>
+  `https://generativelanguage.googleapis.com/v1beta/models/${model}:generateContent`;
 
 export type Minutes = {
   summary: string;
@@ -77,24 +79,28 @@ ${transcript}`;
     },
   };
 
-  try {
-    const res = await fetch(ENDPOINT, {
-      method: "POST",
-      headers: { "Content-Type": "application/json", "x-goog-api-key": serverEnv.geminiKey },
-      body: JSON.stringify(payload),
-    });
-    if (!res.ok) {
-      const detail = await res.text();
-      return NextResponse.json(
-        { error: "minutes_failed", status: res.status, detail: detail.slice(0, 400) },
-        { status: 502 },
-      );
+  let last = { status: 0, detail: "" };
+  for (const model of MODELS) {
+    try {
+      const res = await fetch(endpointFor(model), {
+        method: "POST",
+        headers: { "Content-Type": "application/json", "x-goog-api-key": serverEnv.geminiKey },
+        body: JSON.stringify(payload),
+      });
+      if (!res.ok) {
+        last = { status: res.status, detail: (await res.text()).slice(0, 300) };
+        continue;
+      }
+      const data = await res.json();
+      const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
+      const parsed = JSON.parse(text) as Minutes;
+      return NextResponse.json({ minutes: parsed, model, at: Date.now() });
+    } catch (err) {
+      last = { status: 0, detail: String(err).slice(0, 200) };
     }
-    const data = await res.json();
-    const text = data?.candidates?.[0]?.content?.parts?.[0]?.text ?? "";
-    const parsed = JSON.parse(text) as Minutes;
-    return NextResponse.json({ minutes: parsed, model: MODEL, at: Date.now() });
-  } catch (err) {
-    return NextResponse.json({ error: "minutes_failed", detail: String(err).slice(0, 200) }, { status: 502 });
   }
+  return NextResponse.json(
+    { error: "minutes_failed", status: last.status, detail: last.detail },
+    { status: 502 },
+  );
 }

@@ -46,6 +46,7 @@ export function useCall(code: string, name: string) {
   const [screenOn, setScreenOn] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
+  const [blurOn, setBlurOn] = useState(false);
 
   const roomRef = useRef<RoomDoc | null>(null);
   const docLinkRef = useRef<{ setScribe: (v: boolean) => void; destroy: () => void } | null>(null);
@@ -60,6 +61,8 @@ export function useCall(code: string, name: string) {
   const subChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const recorderRef = useRef<MediaRecorder | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const blurRef = useRef<{ stop: () => void; track: MediaStreamTrack } | null>(null);
+  const lastLineRef = useRef<string>("");
   const minutesAtRef = useRef(0);
   const transcriptLenRef = useRef(0);
   const peersRef = useRef<Record<string, sig.PeerNode>>({});
@@ -201,6 +204,24 @@ export function useCall(code: string, name: string) {
     const audio = media?.getAudioTracks()[0];
     if (!audio || !room) return;
     const stream = new MediaStream([audio]);
+    const audioCtx = new AudioContext();
+    const analyser = audioCtx.createAnalyser();
+    analyser.fftSize = 1024;
+    audioCtx.createMediaStreamSource(stream).connect(analyser);
+    const level = new Uint8Array(analyser.fftSize);
+    const rms = () => {
+      analyser.getByteTimeDomainData(level);
+      let sum = 0;
+      for (let i = 0; i < level.length; i++) {
+        const v = (level[i] - 128) / 128;
+        sum += v * v;
+      }
+      return Math.sqrt(sum / level.length);
+    };
+    // Silence produces confident nonsense from any speech model, so the
+    // gate is here, before the request, not after the text comes back.
+    const SPEECH_RMS = 0.012;
+    let loudest = 0;
     const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
       ? "audio/webm;codecs=opus"
       : "audio/webm";
@@ -215,7 +236,9 @@ export function useCall(code: string, name: string) {
         };
         rec.onstop = async () => {
           const blob = new Blob(chunks, { type: mime });
-          if (blob.size > 2000) {
+          const heard = loudest;
+          loudest = 0;
+          if (blob.size > 2000 && heard > SPEECH_RMS) {
             setTranscribing(true);
             try {
               const fd = new FormData();
@@ -223,7 +246,9 @@ export function useCall(code: string, name: string) {
               const res = await fetch("/api/transcribe", { method: "POST", body: fd });
               const data = await res.json();
               const text = String(data?.text ?? "").trim();
-              if (text) {
+              const normal = text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
+              if (text && normal && normal !== lastLineRef.current) {
+                lastLineRef.current = normal;
                 room.transcript.push([
                   { id: randomId(), who: name, text, at: Date.now() },
                 ]);
@@ -238,7 +263,11 @@ export function useCall(code: string, name: string) {
         };
         recorderRef.current = rec;
         rec.start();
+        const tick = setInterval(() => {
+          loudest = Math.max(loudest, rms());
+        }, 120);
         setTimeout(() => {
+          clearInterval(tick);
           if (rec.state === "recording") rec.stop();
         }, CHUNK_MS);
       } catch {
@@ -342,6 +371,12 @@ export function useCall(code: string, name: string) {
       if (m) setMinutes(m as MinutesPayload);
     });
 
+    // Peers that reconnect get a new session id, and a subscription can fail
+    // on a slow network. Sweeping the directory catches both.
+    const sweepTimer = setInterval(() => {
+      syncSubscriptions(peersRef.current);
+    }, 6000);
+
     const minutesTimer = setInterval(() => {
       const len = room.transcript.length;
       if (len > 0 && len !== transcriptLenRef.current && len >= minutesAtRef.current + 2) {
@@ -353,6 +388,7 @@ export function useCall(code: string, name: string) {
     return () => {
       alive = false;
       clearInterval(minutesTimer);
+      clearInterval(sweepTimer);
       stopPeers();
       stopMinutes();
       stopTranscriber();
@@ -419,6 +455,49 @@ export function useCall(code: string, name: string) {
     }
   }, [ensurePublisher, pushTrackToDirectory, screenOn]);
 
+  const toggleBlur = useCallback(async () => {
+    const video = localStreamRef.current?.getVideoTracks()[0];
+    const pc = pubPcRef.current;
+    if (!video || !pc) return;
+    if (blurRef.current) {
+      const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+      await sender?.replaceTrack(video);
+      blurRef.current.stop();
+      blurRef.current = null;
+      setBlurOn(false);
+      return;
+    }
+    const src = document.createElement("video");
+    src.srcObject = new MediaStream([video]);
+    src.muted = true;
+    await src.play().catch(() => {});
+    const canvas = document.createElement("canvas");
+    canvas.width = 640;
+    canvas.height = 480;
+    const ctx = canvas.getContext("2d");
+    let raf = 0;
+    const draw = () => {
+      if (!ctx) return;
+      // a soft focus, not a fake background: the whole frame is softened
+      ctx.filter = "blur(9px)";
+      ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
+      raf = requestAnimationFrame(draw);
+    };
+    draw();
+    const blurred = canvas.captureStream(15).getVideoTracks()[0];
+    const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+    await sender?.replaceTrack(blurred);
+    blurRef.current = {
+      track: blurred,
+      stop: () => {
+        cancelAnimationFrame(raf);
+        blurred.stop();
+        src.srcObject = null;
+      },
+    };
+    setBlurOn(true);
+  }, []);
+
   const sendChat = useCallback((text: string) => {
     const room = roomRef.current;
     const body = text.trim();
@@ -449,6 +528,8 @@ export function useCall(code: string, name: string) {
     toggleMic,
     toggleCam,
     toggleScreen,
+    toggleBlur,
+    blurOn,
     sendChat,
     writeMinutesNow,
     stopLocalMedia,

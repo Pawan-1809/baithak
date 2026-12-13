@@ -3,9 +3,8 @@
 import { useRouter } from "next/navigation";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import s from "../room.module.css";
-import Whiteboard from "@/components/Whiteboard";
 import {
-  Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot,
+  Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot, Blur, Expand, Pip, Pin, Sun, Moon,
 } from "@/components/icons";
 import { useCall, type Participant } from "@/lib/use-call";
 
@@ -61,14 +60,17 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     if (resolved) {
       localStorage.setItem("baithak:name", resolved);
       setName(resolved);
+      return;
     }
+    // no name is fine: walk in as Anonymous, like a stranger at a real baithak
+    setName(`Anonymous ${Math.random().toString(36).slice(2, 6)}`);
   }, []);
 
   if (!name) {
     const walk = () => {
-      if (!nameDraft.trim()) return;
-      localStorage.setItem("baithak:name", nameDraft.trim());
-      setName(nameDraft.trim());
+      const chosen = nameDraft.trim() || `Anonymous ${Math.random().toString(36).slice(2, 6)}`;
+      localStorage.setItem("baithak:name", chosen);
+      setName(chosen);
     };
     return (
       <div className={s.gate}>
@@ -83,7 +85,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             value={nameDraft}
             onChange={(e) => setNameDraft(e.target.value)}
             onKeyDown={(e) => e.key === "Enter" && walk()}
-            placeholder="Your name"
+            placeholder="Your name (or leave it blank)"
             autoFocus
           />
           <button className="btn btn-primary" onClick={walk}>
@@ -100,7 +102,9 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 function Room({ code, name, onLeave }: { code: string; name: string; onLeave: () => void }) {
   const call = useCall(code, name);
   const [tab, setTab] = useState<"chat" | "transcript" | "minutes">("chat");
-  const [board, setBoard] = useState(false);
+  const [theme, setTheme] = useState<"dark" | "light">("dark");
+  const [sheet, setSheet] = useState<null | "chat" | "minutes" | "live">(null);
+  const [pinned, setPinned] = useState<string[]>([]);
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState("");
   const [seconds, setSeconds] = useState(0);
@@ -117,6 +121,27 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     return () => clearTimeout(t);
   }, [toast]);
 
+  useEffect(() => {
+    document.documentElement.dataset.theme = theme;
+  }, [theme]);
+
+  useEffect(() => {
+    try {
+      const raw = localStorage.getItem(`baithak:pins:${code}`);
+      if (raw) setPinned(JSON.parse(raw) as string[]);
+    } catch {}
+  }, [code]);
+
+  const togglePin = (id: string) => {
+    setPinned((prev) => {
+      const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
+      try {
+        localStorage.setItem(`baithak:pins:${code}`, JSON.stringify(next));
+      } catch {}
+      return next;
+    });
+  };
+
   const clock = useMemo(() => {
     const m = Math.floor(seconds / 60).toString().padStart(2, "0");
     const sec = (seconds % 60).toString().padStart(2, "0");
@@ -127,6 +152,23 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     ? call.participants
     : [{ id: call.peerId, name, camOn: call.camOn, micOn: call.micOn, screenOn: call.screenOn, isSelf: true }];
   const cols = people.length <= 1 ? 1 : people.length <= 4 ? 2 : people.length <= 9 ? 3 : 4;
+
+  function enterFullscreen() {
+    const el = document.documentElement;
+    if (document.fullscreenElement) void document.exitFullscreen();
+    else void el.requestFullscreen?.().catch(() => {});
+  }
+
+  async function enterPip() {
+    const video = document.querySelector<HTMLVideoElement>("video:not([muted])") ?? document.querySelector("video");
+    if (!video) return;
+    try {
+      if (document.pictureInPictureElement) await document.exitPictureInPicture();
+      else await video.requestPictureInPicture();
+    } catch {
+      /* some browsers refuse pip without a user gesture on the video itself */
+    }
+  }
 
   async function copyLink() {
     try {
@@ -172,31 +214,35 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               ))}
             </div>
           </div>
-          {board && call.room.current && (
-            <Whiteboard
-              room={call.room.current}
-              peerId={call.peerId}
-              name={name}
-              code={code}
-              onClose={() => setBoard(false)}
-            />
-          )}
         </div>
 
-        <aside className={`${s.rail} glass`}>
+        <aside className={`${s.rail} glass ${sheet === null ? s.railMobileHidden : ""}`}>
+          <button className={s.sheetHandle} onClick={() => setSheet(null)} aria-label="Close panel" />
           <div className={s.railHead}>
-            <button className={`${s.tab} ${tab === "chat" ? s.tabOn : ""}`} onClick={() => setTab("chat")}>
+            <button
+              className={`${s.tab} ${tab === "chat" ? s.tabOn : ""}`}
+              onClick={() => {
+                setTab("chat");
+                setSheet("chat");
+              }}
+            >
               <Chat size={14} /> Chat
             </button>
             <button
               className={`${s.tab} ${tab === "transcript" ? s.tabOn : ""}`}
-              onClick={() => setTab("transcript")}
+              onClick={() => {
+                setTab("transcript");
+                setSheet("live");
+              }}
             >
               <Dot /> Live
             </button>
             <button
               className={`${s.tab} ${tab === "minutes" ? s.tabOn : ""}`}
-              onClick={() => setTab("minutes")}
+              onClick={() => {
+                setTab("minutes");
+                setSheet("minutes");
+              }}
             >
               <Sparkle size={14} /> Minutes
             </button>
@@ -209,8 +255,15 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                   Nothing here yet. Messages land for everyone in the room, including people who join later.
                 </p>
               ) : (
-                call.chat.map((m) => (
-                  <div className={s.msg} key={m.id}>
+                call.chat
+                  .slice()
+                  .sort((x, y) => {
+                    const px = pinned.includes(x.id) ? 0 : 1;
+                    const py = pinned.includes(y.id) ? 0 : 1;
+                    return px - py || x.at - y.at;
+                  })
+                  .map((m) => (
+                  <div className={`${s.msg} ${pinned.includes(m.id) ? s.msgPinned : ""}`} key={m.id}>
                     <span className={s.avatar}>{initials(m.who)}</span>
                     <div className={s.msgBody}>
                       <span className={s.msgWho}>
@@ -219,6 +272,13 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                       </span>
                       <span className={s.msgText}>{m.text}</span>
                     </div>
+                    <button
+                      className={`${s.pinBtn} ${pinned.includes(m.id) ? s.pinOn : ""}`}
+                      onClick={() => togglePin(m.id)}
+                      aria-label={pinned.includes(m.id) ? "Unpin" : "Pin"}
+                    >
+                      <Pin size={13} />
+                    </button>
                   </div>
                 ))
               ))}
@@ -245,22 +305,22 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               (call.minutes ? (
                 <div className={s.minutes}>
                   <h3 className={s.minutesTitle}>Summary</h3>
-                  <p className={s.minutesText}>{call.minutes.summary}</p>
-                  {call.minutes.keyPoints.length > 0 && (
+                  <p className={s.minutesText}>{call.minutes.summary || "Nothing worth summarising yet."}</p>
+                  {(call.minutes.keyPoints ?? []).length > 0 && (
                     <>
                       <h3 className={s.minutesTitle}>Key points</h3>
                       <ul className={s.list}>
-                        {call.minutes.keyPoints.map((k, i) => (
+                        {(call.minutes.keyPoints ?? []).map((k, i) => (
                           <li key={i}>{k}</li>
                         ))}
                       </ul>
                     </>
                   )}
-                  {call.minutes.actionItems.length > 0 && (
+                  {(call.minutes.actionItems ?? []).length > 0 && (
                     <>
                       <h3 className={s.minutesTitle}>Action items</h3>
                       <ul className={s.list}>
-                        {call.minutes.actionItems.map((a, i) => (
+                        {(call.minutes.actionItems ?? []).map((a, i) => (
                           <li key={i}>
                             <b>{a.owner}</b> {a.task}
                           </li>
@@ -268,11 +328,11 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                       </ul>
                     </>
                   )}
-                  {call.minutes.dates.length > 0 && (
+                  {(call.minutes.dates ?? []).length > 0 && (
                     <>
                       <h3 className={s.minutesTitle}>Dates</h3>
                       <ul className={s.list}>
-                        {call.minutes.dates.map((d, i) => (
+                        {(call.minutes.dates ?? []).map((d, i) => (
                           <li key={i}>
                             <b>{d.when}</b> {d.what}
                           </li>
@@ -337,7 +397,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
             <span className={s.tip}>{call.camOn ? "Camera off" : "Camera on"}</span>
           </button>
           <button
-            className={`${s.ctl} ${call.screenOn ? s.ctlOn : ""}`}
+            className={`${s.ctl} ${s.ctlShare} ${call.screenOn ? s.ctlOn : ""}`}
             onClick={call.toggleScreen}
             aria-label="Share screen"
           >
@@ -346,14 +406,45 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
           </button>
           <span className={s.sep} />
           <button
-            className={`${s.ctl} ${board ? s.ctlOn : ""}`}
-            onClick={() => setBoard((v) => !v)}
-            aria-label="Whiteboard"
+            className={`${s.ctl} ${call.blurOn ? s.ctlOn : ""}`}
+            onClick={call.toggleBlur}
+            aria-label="Blur camera"
+          >
+            <Blur />
+            <span className={s.tip}>{call.blurOn ? "Blur off" : "Blur camera"}</span>
+          </button>
+          <button
+            className={s.ctl}
+            onClick={() => window.open("https://excalidraw.com", "_blank", "noopener")}
+            aria-label="Open Excalidraw"
           >
             <Board />
-            <span className={s.tip}>Whiteboard</span>
+            <span className={s.tip}>Excalidraw</span>
           </button>
-          <button className={s.ctl} aria-label="Chat" onClick={() => setTab("chat")}>
+          <button className={s.ctl} onClick={enterFullscreen} aria-label="Fullscreen">
+            <Expand />
+            <span className={s.tip}>Fullscreen</span>
+          </button>
+          <button className={s.ctl} onClick={enterPip} aria-label="Picture in picture">
+            <Pip />
+            <span className={s.tip}>Picture in picture</span>
+          </button>
+          <button
+            className={s.ctl}
+            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
+            aria-label="Switch theme"
+          >
+            {theme === "dark" ? <Sun /> : <Moon />}
+            <span className={s.tip}>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+          </button>
+          <button
+            className={s.ctl}
+            aria-label="Chat"
+            onClick={() => {
+              setTab("chat");
+              setSheet(sheet === "chat" ? null : "chat");
+            }}
+          >
             <Chat />
             <span className={s.tip}>Chat</span>
           </button>
@@ -362,6 +453,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
             aria-label="Minutes"
             onClick={() => {
               setTab("minutes");
+              setSheet(sheet === "minutes" ? null : "minutes");
               void call.writeMinutesNow();
             }}
           >

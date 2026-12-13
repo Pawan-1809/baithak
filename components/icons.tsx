@@ -105,3 +105,44 @@ export const Dot = ({ size = 6, className }: P) => (
     <circle cx="4" cy="4" r="4" fill="currentColor" />
   </svg>
 );
+
+export const Blur = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <circle cx="12" cy="12" r="3.2" />
+    <path d="M12 4.2v1.6M12 18.2v1.6M4.2 12h1.6M18.2 12h1.6M6.6 6.6l1.1 1.1M16.3 16.3l1.1 1.1M17.4 6.6l-1.1 1.1M7.7 16.3l-1.1 1.1" />
+    <path d="M9.6 9.6a3.4 3.4 0 0 0 0 4.8" opacity=".45" />
+  </svg>
+);
+
+export const Expand = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <path d="M4 9V4h5M20 9V4h-5M4 15v5h5M20 15v5h-5" />
+  </svg>
+);
+
+export const Pip = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <rect x="3" y="5" width="18" height="14" rx="2.5" />
+    <rect x="12" y="11" width="7" height="6" rx="1.4" />
+  </svg>
+);
+
+export const Pin = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <path d="M9 4h6l-1 5 3 3v2H7v-2l3-3z" />
+    <path d="M12 14v6" />
+  </svg>
+);
+
+export const Sun = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <circle cx="12" cy="12" r="4" />
+    <path d="M12 3v2M12 19v2M3 12h2M19 12h2M5.6 5.6l1.4 1.4M17 17l1.4 1.4M18.4 5.6L17 7M7 17l-1.4 1.4" />
+  </svg>
+);
+
+export const Moon = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <path d="M20 14.5A8 8 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5z" />
+  </svg>
+);

@@ -37,3 +37,9 @@
 .close:hover { background: rgba(255,255,255,0.07); color: var(--ink); }
 .canvas { flex: 1; min-height: 0; position: relative; background: #141312; }
 .canvas :global(.excalidraw) { --color-primary: #e0913f; }
+
+/* Excalidraw's empty-canvas splash is a file-opening screen; a shared board is never that. */
+.canvas :global(.welcome-screen-center),
+.canvas :global(.welcome-screen-decor) {
+  display: none !important;
+}
