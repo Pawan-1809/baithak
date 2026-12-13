@@ -444,3 +444,19 @@
 @media (max-width: 720px) {
   .railMobileHidden { display: none; }
 }
+
+.whoLong { }
+@media (max-width: 720px) {
+  .ctlDesktop { display: none; }
+  .whoLong { display: none; }
+  .top { gap: 6px; }
+  .code { padding: 0 9px; }
+}
+
+/* your own camera is mirrored, like every other meeting app; other people are not */
+.tileMirror { transform: scaleX(-1); }
+
+@media (max-width: 720px) {
+  .timer { display: none; }
+  .topRight { gap: 6px; }
+}

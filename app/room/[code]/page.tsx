@@ -16,12 +16,20 @@ function clockOf(ts: number) {
   return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
 }
 
-function Video({ stream, muted }: { stream?: MediaStream | null; muted?: boolean }) {
+function Video({ stream, muted, mirror }: { stream?: MediaStream | null; muted?: boolean; mirror?: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
   useEffect(() => {
     if (ref.current && stream) ref.current.srcObject = stream;
   }, [stream]);
-  return <video ref={ref} autoPlay playsInline muted={muted} className={s.tileVideo} />;
+  return (
+    <video
+      ref={ref}
+      autoPlay
+      playsInline
+      muted={muted}
+      className={`${s.tileVideo} ${mirror ? s.tileMirror : ""}`}
+    />
+  );
 }
 
 function Tile({ p, stream, screen }: { p: Participant; stream?: MediaStream; screen?: MediaStream }) {
@@ -31,7 +39,7 @@ function Tile({ p, stream, screen }: { p: Participant; stream?: MediaStream; scr
       <div className={s.tileUnder}>
         <span className={s.initials}>{initials(p.name)}</span>
       </div>
-      {showing && <Video stream={showing} muted={p.isSelf} />}
+      {showing && <Video stream={showing} muted={p.isSelf} mirror={p.isSelf} />}
       <span className={`${s.chip} ${p.micOn ? "" : s.chipMuted}`}>
         {p.micOn ? <Mic size={12} /> : <MicOff size={12} />}
         {p.name}
@@ -194,7 +202,8 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
           {call.transcribing && <span className={s.who}>listening</span>}
           <span className={s.who}>
             <span className={s.live} />
-            {people.length} in the room
+            {people.length}
+            <span className={s.whoLong}> in the room</span>
           </span>
           <span className={`${s.timer} mono`}>{clock}</span>
         </div>
@@ -421,11 +430,11 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
             <Board />
             <span className={s.tip}>Excalidraw</span>
           </button>
-          <button className={s.ctl} onClick={enterFullscreen} aria-label="Fullscreen">
+          <button className={`${s.ctl} ${s.ctlDesktop}`} onClick={enterFullscreen} aria-label="Fullscreen">
             <Expand />
             <span className={s.tip}>Fullscreen</span>
           </button>
-          <button className={s.ctl} onClick={enterPip} aria-label="Picture in picture">
+          <button className={`${s.ctl} ${s.ctlDesktop}`} onClick={enterPip} aria-label="Picture in picture">
             <Pip />
             <span className={s.tip}>Picture in picture</span>
           </button>
