@@ -132,7 +132,7 @@ export async function startPortraitBlur(video: MediaStreamTrack): Promise<Handle
       pctx.filter = "none";
       pctx.drawImage(src, 0, 0, W, H);
       pctx.globalCompositeOperation = "destination-in";
-      pctx.filter = "blur(2px)";
+      pctx.filter = "blur(4px)";
       pctx.drawImage(mask, 0, 0, W, H);
       pctx.filter = "none";
       pctx.globalCompositeOperation = "source-over";

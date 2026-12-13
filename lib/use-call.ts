@@ -51,6 +51,7 @@ export function useCall(code: string, name: string) {
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [blurOn, setBlurOn] = useState(false);
   const [blurMode, setBlurMode] = useState<BlurMode>("off");
+  const [previewStream, setPreviewStream] = useState<MediaStream | null>(null);
 
   const roomRef = useRef<RoomDoc | null>(null);
   const docLinkRef = useRef<{ setScribe: (v: boolean) => void; destroy: () => void } | null>(null);
@@ -493,6 +494,7 @@ export function useCall(code: string, name: string) {
       blurRef.current.stop();
       blurRef.current = null;
       await sender?.replaceTrack(video);
+      setPreviewStream(null);
       setBlurOn(false);
       setBlurMode("off");
       return "off";
@@ -506,6 +508,8 @@ export function useCall(code: string, name: string) {
     }
     await sender?.replaceTrack(handle.track);
     blurRef.current = { track: handle.track, stop: handle.stop };
+    // show people what they are actually sending, not the raw camera
+    setPreviewStream(new MediaStream([handle.track]));
     setBlurOn(true);
     setBlurMode(handle.mode);
     return handle.mode;
@@ -546,6 +550,7 @@ export function useCall(code: string, name: string) {
     toggleBlur,
     blurOn,
     blurMode,
+    previewStream,
     sendChat,
     writeMinutesNow,
     stopLocalMedia,

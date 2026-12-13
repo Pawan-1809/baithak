@@ -369,7 +369,9 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 <Tile
                   key={p.id}
                   p={p}
-                  stream={p.isSelf ? call.localStream ?? undefined : call.streams[p.id]?.cam}
+                  stream={
+                    p.isSelf ? (call.previewStream ?? call.localStream) ?? undefined : call.streams[p.id]?.cam
+                  }
                   screen={p.isSelf ? undefined : call.streams[p.id]?.screen}
                 />
               ))}

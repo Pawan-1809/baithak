@@ -28,7 +28,7 @@ console.log('CLOSED', JSON.stringify(await geom()));
 await page.screenshot({ path: '/downloads/baithak-sheet-closed.png' });
 
 // tap chat in the bottom bar
-await page.getByRole('button', { name: 'Chat' }).first().tap();
+await page.locator('[class*="controls"] button[aria-label="Chat"]').tap();
 await page.waitForTimeout(600);
 console.log('HALF', JSON.stringify(await geom()));
 await page.screenshot({ path: '/downloads/baithak-sheet-half.png' });
@@ -57,7 +57,7 @@ await page.waitForTimeout(600);
 console.log('AFTER-DRAG', JSON.stringify(await geom()));
 
 // reopen then tap outside
-await page.getByRole('button', { name: 'Chat' }).first().tap();
+await page.locator('[class*="controls"] button[aria-label="Chat"]').tap();
 await page.waitForTimeout(500);
 await page.mouse.click(195, 80);
 await page.waitForTimeout(600);
@@ -67,7 +67,7 @@ console.log('AFTER-OUTSIDE-TAP', JSON.stringify(await geom()));
 await page.getByRole('button', { name: 'More controls' }).tap();
 await page.waitForTimeout(400);
 await page.screenshot({ path: '/downloads/baithak-phone-menu.png' });
-await page.getByRole('button', { name: 'Minutes' }).first().tap();
+await page.locator('[class*="menuItem"]', { hasText: 'Minutes' }).tap();
 await page.waitForTimeout(900);
 const tabState = await page.evaluate(() => {
   const on = document.querySelector('[class*="tabOn"]');
