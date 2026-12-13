@@ -363,6 +363,11 @@
   transition: opacity var(--t-fast) var(--ease), transform var(--t-fast) var(--ease);
 }
 .ctl:hover .tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+/* a tap leaves :hover stuck on touch, and a tooltip that will not go away
+   reads as a bug */
+@media (hover: none) {
+  .tip { display: none; }
+}
 
 .toasts { position: fixed; left: 50%; bottom: 96px; transform: translateX(-50%); display: flex; flex-direction: column; gap: 8px; z-index: 20; }
 .toast {
@@ -382,32 +387,35 @@
   /* the panel is a bottom sheet on touch: half height, expandable to full,
      dragged down or tapped outside to dismiss */
   .rail {
-    position: fixed;
+    position: absolute;
     left: 0;
     right: 0;
-    bottom: calc(var(--kb, 0px) + var(--barh, 0px));
+    bottom: var(--barh, 76px);
     width: auto;
     flex: none;
     margin: 0;
-    height: 58dvh;
-    max-height: calc(100dvh - var(--kb, 0px) - var(--barh, 0px) - 10px);
+    height: 58%;
+    max-height: calc(100% - var(--barh, 76px) - 8px);
     border-radius: 20px 20px 0 0;
     background: var(--sheet);
     border-bottom: 0;
     z-index: 60;
-    padding-bottom: env(safe-area-inset-bottom);
     animation: none;
     transform: translateY(var(--drag, 0px));
-    transition: transform 260ms var(--ease-out), height 260ms var(--ease-out);
+    transition: transform 260ms var(--ease-out), height 260ms var(--ease-out), bottom 260ms var(--ease-out);
     box-shadow: 0 -20px 50px -26px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--glass-top);
   }
-  .railClosed { transform: translateY(105%); pointer-events: none; }
-  .railExpanded { height: calc(100dvh - var(--kb, 0px) - var(--barh, 0px) - 4px); max-height: none; }
+  .railClosed { transform: translateY(calc(100% + var(--barh, 76px) + 24px)); pointer-events: none; }
+  /* expanded takes the whole screen and the control bar steps out of the way */
+  .railExpanded { bottom: 0; height: 100%; max-height: none; padding-bottom: var(--safe-b, 0px); }
 
   .sheetScrim {
     display: block;
-    position: fixed;
-    inset: 0;
+    position: absolute;
+    left: 0;
+    right: 0;
+    top: 0;
+    bottom: var(--barh, 76px);
     z-index: 55;
     background: rgba(6, 6, 5, 0.42);
     -webkit-backdrop-filter: blur(2px);
@@ -537,12 +545,19 @@
   .grid { --cols: 1 !important; grid-auto-rows: minmax(0, 1fr); }
   .tile { border-radius: 12px; }
 
-  .shell { --barh: 72px; }
+  .shell { height: var(--vvh, 100dvh); overflow: hidden; }
   .controls {
-    padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
-    position: sticky;
-    bottom: 0;
-    z-index: 45;
+    padding: 8px 10px calc(10px + var(--safe-b, 0px));
+    position: relative;
+    bottom: auto;
+    z-index: 70;
+    background: var(--base);
+    transition: transform 220ms var(--ease), opacity 160ms var(--ease);
+  }
+  .controlsHidden {
+    transform: translateY(110%);
+    opacity: 0;
+    pointer-events: none;
   }
   .bar { width: 100%; justify-content: space-between; padding: 6px; }
   .ctl { width: 44px; height: 44px; }

@@ -12,6 +12,8 @@
 
   /* text */
   --sheet: rgba(18, 17, 16, 0.94);
+  /* the phone's own navigation bar sits inside the screen, not inside the page */
+  --safe-b: env(safe-area-inset-bottom, 0px);
   --ink: #f3eee6;
   --ink-soft: #c6beb2;
   --ink-mute: #8b8276;

@@ -183,18 +183,34 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   }
 
   useEffect(() => {
+    // A phone browser's own chrome and the on-screen keyboard are not part of
+    // the layout viewport, so 100vh and position:fixed both land under it.
+    // Measure the visual viewport and the real control bar instead, and size
+    // the shell and the sheet from those numbers.
     const vv = window.visualViewport;
-    if (!vv) return;
+    const root = document.documentElement;
     const sync = () => {
-      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
-      document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+      const h = vv ? vv.height : window.innerHeight;
+      root.style.setProperty("--vvh", `${Math.round(h)}px`);
+      const bar = document.querySelector<HTMLElement>('[class*="controls"]');
+      if (bar) root.style.setProperty("--barh", `${Math.round(bar.getBoundingClientRect().height)}px`);
     };
     sync();
-    vv.addEventListener("resize", sync);
-    vv.addEventListener("scroll", sync);
+    const ro = new ResizeObserver(sync);
+    const bar = document.querySelector<HTMLElement>('[class*="controls"]');
+    if (bar) ro.observe(bar);
+    vv?.addEventListener("resize", sync);
+    vv?.addEventListener("scroll", sync);
+    window.addEventListener("resize", sync);
+    window.addEventListener("orientationchange", sync);
+    const settle = setTimeout(sync, 350);
     return () => {
-      vv.removeEventListener("resize", sync);
-      vv.removeEventListener("scroll", sync);
+      ro.disconnect();
+      vv?.removeEventListener("resize", sync);
+      vv?.removeEventListener("scroll", sync);
+      window.removeEventListener("resize", sync);
+      window.removeEventListener("orientationchange", sync);
+      clearTimeout(settle);
     };
   }, []);
 
@@ -565,7 +581,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
         </aside>
       </div>
 
-      <div className={s.controls}>
+      <div className={`${s.controls} ${sheet !== null && sheetUp ? s.controlsHidden : ""}`}>
         <div className={s.bar}>
           <button
             className={`${s.ctl} ${call.micOn ? "" : s.ctlOff}`}
