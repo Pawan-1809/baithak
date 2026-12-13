@@ -45,6 +45,8 @@ export function useCall(code: string, name: string) {
   const [camOn, setCamOn] = useState(true);
   const [screenOn, setScreenOn] = useState(false);
   const [transcribing, setTranscribing] = useState(false);
+  const [aiError, setAiError] = useState<string | null>(null);
+  const [micLevel, setMicLevel] = useState(0);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [blurOn, setBlurOn] = useState(false);
 
@@ -63,6 +65,7 @@ export function useCall(code: string, name: string) {
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
   const blurRef = useRef<{ stop: () => void; track: MediaStreamTrack } | null>(null);
   const lastLineRef = useRef<string>("");
+  const meterRef = useRef<ReturnType<typeof setInterval> | null>(null);
   const minutesAtRef = useRef(0);
   const transcriptLenRef = useRef(0);
   const peersRef = useRef<Record<string, sig.PeerNode>>({});
@@ -221,6 +224,7 @@ export function useCall(code: string, name: string) {
     // Silence produces confident nonsense from any speech model, so the
     // gate is here, before the request, not after the text comes back.
     const SPEECH_RMS = 0.012;
+    meterRef.current = setInterval(() => setMicLevel(rms()), 120);
     let loudest = 0;
     const mime = MediaRecorder.isTypeSupported("audio/webm;codecs=opus")
       ? "audio/webm;codecs=opus"
@@ -244,6 +248,17 @@ export function useCall(code: string, name: string) {
               const fd = new FormData();
               fd.append("audio", blob, "chunk.webm");
               const res = await fetch("/api/transcribe", { method: "POST", body: fd });
+              if (!res.ok) {
+                const detail = await res.json().catch(() => ({}));
+                setAiError(
+                  res.status === 503
+                    ? "Transcription is not configured on this deployment."
+                    : `Transcription failed just now (${res.status}). Your speech is not reaching the minutes.`,
+                );
+                if (detail) {/* keep the response for the console */}
+                throw new Error("transcribe failed");
+              }
+              setAiError(null);
               const data = await res.json();
               const text = String(data?.text ?? "").trim();
               const normal = text.toLowerCase().replace(/[^\p{L}\p{N} ]/gu, "").trim();
@@ -254,7 +269,7 @@ export function useCall(code: string, name: string) {
                 ]);
               }
             } catch {
-              /* a lost chunk is not worth breaking the call over */
+              /* a lost chunk is not worth breaking the call over; the banner above says so */
             } finally {
               setTranscribing(false);
             }
@@ -280,6 +295,9 @@ export function useCall(code: string, name: string) {
 
   const stopTranscriber = useCallback(() => {
     recorderRef.current = null;
+    if (meterRef.current) clearInterval(meterRef.current);
+    meterRef.current = null;
+    setMicLevel(0);
   }, []);
 
   /* ---------- minutes ---------- */
@@ -296,11 +314,16 @@ export function useCall(code: string, name: string) {
         headers: { "Content-Type": "application/json" },
         body: JSON.stringify({ transcript: lines.map((l) => ({ speaker: l.who, text: l.text, at: l.at })) }),
       });
+      if (!res.ok) {
+        setAiError("Minutes could not be written just now. The transcript is safe, try again in a moment.");
+        return;
+      }
       const data = await res.json();
       if (data?.minutes) {
         setMinutes(data.minutes as MinutesPayload);
         await sig.saveMinutes(code, data.minutes);
         minutesAtRef.current = lines.length;
+        setAiError(null);
       }
     } catch {
       /* keep the last good set */
@@ -520,6 +543,8 @@ export function useCall(code: string, name: string) {
     minutes,
     minutesBusy,
     transcribing,
+    aiError,
+    micLevel,
     room: roomRef,
     localStream,
     micOn,

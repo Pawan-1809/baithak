@@ -199,7 +199,15 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
           {copied ? "copied" : "invite"}
         </button>
         <div className={s.topRight}>
-          {call.transcribing && <span className={s.who}>listening</span>}
+          <span className={s.level} aria-hidden>
+            {[0.2, 0.45, 0.7, 0.95].map((step, i) => (
+              <i
+                key={i}
+                className={s.levelBar}
+                style={{ opacity: call.micLevel > step * 0.06 ? 1 : 0.18 }}
+              />
+            ))}
+          </span>
           <span className={s.who}>
             <span className={s.live} />
             {people.length}
@@ -291,6 +299,8 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                   </div>
                 ))
               ))}
+
+            {call.aiError && <p className={s.aiWarn}>{call.aiError}</p>}
 
             {tab === "transcript" &&
               (call.transcript.length === 0 ? (

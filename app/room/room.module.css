@@ -460,3 +460,26 @@
   .timer { display: none; }
   .topRight { gap: 6px; }
 }
+
+.aiWarn {
+  margin: 0 0 12px;
+  padding: 8px 10px;
+  border-radius: var(--r-sm);
+  background: rgba(201, 86, 63, 0.12);
+  border: 1px solid rgba(201, 86, 63, 0.34);
+  color: #e6a596;
+  font-size: 12.5px;
+  line-height: 1.5;
+}
+
+.level { display: inline-flex; align-items: flex-end; gap: 2px; height: 14px; margin-right: 4px; }
+.levelBar {
+  width: 3px;
+  border-radius: 2px;
+  background: var(--amber);
+  transition: opacity 90ms linear;
+}
+.levelBar:nth-child(1) { height: 5px; }
+.levelBar:nth-child(2) { height: 8px; }
+.levelBar:nth-child(3) { height: 11px; }
+.levelBar:nth-child(4) { height: 14px; }

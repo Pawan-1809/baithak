@@ -54,9 +54,8 @@ export const Screen = ({ size, className }: P) => (
 
 export const Board = ({ size, className }: P) => (
   <svg {...base(size)} className={className} aria-hidden>
-    <rect x="3" y="4" width="18" height="13" rx="2.5" />
-    <path d="M7 13c1.6-3 2.6-3 3.6-1.2S13 14 14.2 10.6 16.4 7.6 17 9" />
-    <path d="M12 17v3" />
+    <path d="M4.5 19.5l4-1 9.6-9.6a2.1 2.1 0 0 0-3-3L5.5 15.5z" />
+    <path d="M14 7l3 3" />
   </svg>
 );
 
