@@ -1,52 +1,73 @@
 # Baithak
 
-A video meeting app built from scratch: rooms, camera and mic, screen share, participant tiles, in-call chat, a shared whiteboard, and automatic AI minutes.
+A video room built from scratch: rooms, camera and mic, screen share, chat with pinned messages, live transcription, and minutes that write themselves while the meeting is still going.
+
+Live: **https://baithak-five-tau.vercel.app**
 
 "Baithak" is Hindi for a sitting, a gathering of people in one place.
 
 ## What it does
 
-- **Rooms.** Create a room, share the link or the code. No accounts, no sign-up.
-- **Calls.** Camera, mic, screen share, mute states, participant tiles that reflow as people join and leave.
-- **Whiteboard.** Excalidraw inside the call, shared with everyone in the room. It is a real CRDT document, not a screenshot stream, so two people can draw at the same time and nothing gets lost when the network hiccups.
-- **Chat.** In-call messages, visible to everyone in the room, kept for late joiners.
-- **AI minutes.** Speech is transcribed as the call runs, and the meeting summary, key points, action items and dates are written automatically while people talk. When the call ends you get a full minutes document you can copy out.
+- **Rooms without accounts.** Make a room, send the link. A blank name joins as "Anonymous".
+- **Calls.** Camera, mic, screen share, mute states, mirrored self-view, participant tiles that reflow as people come and go, fullscreen, picture in picture, and a camera blur.
+- **Chat.** Everyone in the room, kept for late joiners, and pinnable. Pinned messages stay at the top.
+- **Live transcript.** Each microphone is transcribed as the call runs, with a silence gate so quiet moments never turn into invented words.
+- **Minutes.** Summary, key points, action items with owners, and dates, refreshed every 90 seconds and again when you open the panel.
+- **Light and dark**, one set of tokens, dark by default, and a phone layout with the panels as bottom sheets.
 
 ## Stack
 
-| Piece | Choice | Why |
-| --- | --- | --- |
-| Frontend | Next.js (App Router) + TypeScript | one deployable app for UI and API routes |
-| Media | LiveKit Cloud (SFU) | WebRTC that scales past two people without a mesh of peer connections |
-| Whiteboard | Excalidraw + Yjs | Excalidraw for the board, Yjs for conflict-free shared state |
-| Transport for app data | LiveKit data channels | no second socket server to run |
-| Transcript | Gemini audio transcription | works in any browser, not just Chrome |
-| Minutes | Gemini | summary, key points, action items, dates from the real transcript |
-| Hosting | Vercel (Hobby) | free tier, preview deployments, no card |
+| Piece | Choice |
+| --- | --- |
+| Frontend | Next.js (App Router) + TypeScript, hand-written CSS on design tokens |
+| Media | Cloudflare Realtime SFU |
+| Signalling and shared state | Firebase Realtime Database, carrying a Yjs document |
+| Speech to text | Gemini (server side, behind a silence gate) |
+| Minutes | Gemini, structured output with a model fallback |
+| Hosting | Vercel Hobby |
 
 ## Run it locally
 
 ```bash
 npm install
-cp .env.example .env.local   # fill in the four values
+cp .env.example .env.local   # SFU app id and secret, Gemini key, Firebase database URL
 npm run dev
 ```
 
-Open http://localhost:3000 in two browser windows, start a room in one, join with the code in the other.
+Open http://localhost:3000 in two windows: start a room in one, join with the code in the other. Camera and mic are needed to see anything.
 
 ## How it fits together
 
 ```
-browser A --WebRTC media---------+
-    |                            +-- LiveKit SFU -- other participants
-    +--data channel (Yjs, chat)--+
-    |
-    +--HTTPS--> /api/transcribe --> Gemini (speech to text)
-                /api/minutes    --> Gemini (transcript to minutes)
+browser --WebRTC media--> Cloudflare Realtime SFU --> everyone else
+browser --small writes--> Firebase Realtime DB (who is here, what they published, the document)
+browser --HTTPS---------> /api/transcribe --> Gemini  (audio chunk to text)
+                          /api/minutes    --> Gemini  (transcript to minutes)
 ```
 
-More detail in [docs/architecture.md](docs/architecture.md). The decisions behind it are in [docs/adr](docs/adr).
+[Architecture](docs/architecture.md) has the detail. The decisions are in [docs/adr](docs/adr).
 
-## Status
+## What is tested, and what is not
 
-Early. The call path, whiteboard, chat, transcript and minutes are built; see the notes at the bottom of the architecture doc for what is tested and what is not.
+Tested on the deployed URL with two and three separate browser instances:
+
+- two-way camera and microphone through the SFU, both sides decoding live video at 640x480
+- chat arriving across browsers, and pinned messages sorting to the top
+- camera blur reaching the other side, screen share showing as "presenting" on the other side, fullscreen
+- the phone layout at 390px and 360px, with share, fullscreen and picture in picture hidden on touch
+- `/api/transcribe` with a real spoken sample: the text came back word for word
+- `/api/minutes` with a real transcript: summary, key points, action items with owners and dates, all grounded in what was said
+
+Not tested, and not claimed:
+
+- a real human speaking into a real microphone through the browser path, end to end (the route is proven, the browser path is not)
+- picture in picture on a real display
+- screen share from a real screen (the test used Chrome's fake capture)
+- more than three participants at once, or a long call
+- anything on Safari or Firefox
+
+## Limits worth knowing
+
+- Anyone with the room link can join, and the Firebase database is in test mode, so a room code is the only secret. This is a demo, not a product for private meetings.
+- Rooms are ephemeral. Nothing is recorded to disk; minutes live under the room in the database.
+- Free tiers only. There is no paid path anywhere: if the SFU or the model says no, the room says so and stops.

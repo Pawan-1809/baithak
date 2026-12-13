@@ -107,9 +107,8 @@ export const Dot = ({ size = 6, className }: P) => (
 
 export const Blur = ({ size, className }: P) => (
   <svg {...base(size)} className={className} aria-hidden>
-    <circle cx="12" cy="12" r="3.2" />
-    <path d="M12 4.2v1.6M12 18.2v1.6M4.2 12h1.6M18.2 12h1.6M6.6 6.6l1.1 1.1M16.3 16.3l1.1 1.1M17.4 6.6l-1.1 1.1M7.7 16.3l-1.1 1.1" />
-    <path d="M9.6 9.6a3.4 3.4 0 0 0 0 4.8" opacity=".45" />
+    <path d="M12 3.6c3.4 4.2 5.4 7 5.4 9.4a5.4 5.4 0 1 1-10.8 0c0-2.4 2-5.2 5.4-9.4z" />
+    <path d="M9.6 13.4a2.6 2.6 0 0 0 2.6 2.6" opacity=".5" />
   </svg>
 );
 
