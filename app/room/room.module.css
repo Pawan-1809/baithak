@@ -38,6 +38,69 @@
 .code:hover { border-color: rgba(240, 163, 92, 0.45); color: var(--ink); }
 .codeCopied { border-color: var(--amber); color: var(--amber); background: var(--amber-wash); }
 .topRight { margin-left: auto; display: flex; align-items: center; gap: 14px; }
+.topDivider { width: 1px; height: 20px; background: var(--line); }
+
+/* less-used controls live up here, out of the way of the call */
+.tools { display: flex; align-items: center; gap: 2px; }
+.tool {
+  position: relative;
+  width: 34px;
+  height: 34px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  color: var(--ink-soft);
+  transition: background var(--t) var(--ease), color var(--t) var(--ease), transform var(--t-fast) var(--ease);
+}
+.tool:hover { background: rgba(255, 255, 255, 0.07); color: var(--ink); }
+.tool:active { transform: scale(0.93); }
+.toolOn { background: var(--amber-wash); color: var(--amber); }
+.toolOn:hover { background: var(--amber-wash); color: var(--amber); }
+.tool:hover .tip { opacity: 1; transform: translateX(-50%) translateY(0); }
+
+.overflowWrap { position: relative; display: none; }
+.overflow {
+  width: 38px;
+  height: 38px;
+  display: grid;
+  place-items: center;
+  border-radius: 50%;
+  border: 1px solid var(--glass-line);
+  background: rgba(255, 255, 255, 0.04);
+  color: var(--ink-soft);
+  transition: background var(--t) var(--ease), color var(--t) var(--ease);
+}
+.overflow:hover { color: var(--ink); background: rgba(255, 255, 255, 0.08); }
+.scrim { position: fixed; inset: 0; z-index: 28; background: transparent; }
+.menu {
+  position: absolute;
+  right: 0;
+  top: calc(100% + 10px);
+  z-index: 29;
+  min-width: 208px;
+  padding: 6px;
+  border-radius: var(--r-md);
+  display: grid;
+  gap: 2px;
+  animation: menuIn var(--t) var(--ease-out) both;
+}
+@keyframes menuIn { from { opacity: 0; transform: translateY(-6px) scale(0.98); } to { opacity: 1; transform: none; } }
+.menuItem {
+  display: flex;
+  align-items: center;
+  gap: 11px;
+  width: 100%;
+  min-height: 44px;
+  padding: 0 12px;
+  border-radius: 9px;
+  color: var(--ink-soft);
+  font-size: 14px;
+  text-align: left;
+  transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+}
+.menuItem:hover { background: rgba(255, 255, 255, 0.06); color: var(--ink); }
+.menuLabel { flex: 1; }
+.menuState { font-size: 11.5px; color: var(--ink-mute); text-transform: lowercase; }
 .timer { font-size: 13px; color: var(--ink-soft); }
 .who { display: inline-flex; align-items: center; gap: 7px; font-size: 13px; color: var(--ink-soft); }
 .live {
@@ -312,8 +375,80 @@
 @keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 900px) {
-  .rail { display: none; }
   .grid { --cols: 1 !important; }
+
+  /* the panel is a bottom sheet on touch: half height, expandable to full,
+     dragged down or tapped outside to dismiss */
+  .rail {
+    position: fixed;
+    left: 0;
+    right: 0;
+    bottom: var(--kb, 0px);
+    width: auto;
+    flex: none;
+    margin: 0;
+    height: 58dvh;
+    max-height: calc(100dvh - var(--kb, 0px) - 10px);
+    border-radius: 20px 20px 0 0;
+    border-bottom: 0;
+    z-index: 60;
+    padding-bottom: env(safe-area-inset-bottom);
+    animation: none;
+    transform: translateY(var(--drag, 0px));
+    transition: transform 260ms var(--ease-out), height 260ms var(--ease-out);
+    box-shadow: 0 -20px 50px -26px rgba(0, 0, 0, 0.85), inset 0 1px 0 var(--glass-top);
+  }
+  .railClosed { transform: translateY(105%); pointer-events: none; }
+  .railExpanded { height: calc(100dvh - var(--kb, 0px) - 6px); max-height: none; }
+
+  .sheetScrim {
+    display: block;
+    position: fixed;
+    inset: 0;
+    z-index: 55;
+    background: rgba(6, 6, 5, 0.42);
+    -webkit-backdrop-filter: blur(2px);
+    backdrop-filter: blur(2px);
+    animation: scrimIn 200ms var(--ease) both;
+  }
+  @keyframes scrimIn { from { opacity: 0; } to { opacity: 1; } }
+
+  .sheetGrab {
+    display: grid;
+    place-items: center;
+    height: 24px;
+    flex: 0 0 auto;
+    touch-action: none;
+    cursor: grab;
+  }
+  .sheetHandle {
+    display: block;
+    width: 42px;
+    height: 4px;
+    border-radius: 2px;
+    background: var(--line-strong);
+  }
+  .railHead { padding: 4px 8px 8px; align-items: center; }
+  .tab { height: 40px; font-size: 13px; }
+  .railBtn {
+    display: grid;
+    place-items: center;
+    width: 40px;
+    height: 40px;
+    flex: 0 0 auto;
+    border-radius: 10px;
+    color: var(--ink-soft);
+    transition: background var(--t-fast) var(--ease), color var(--t-fast) var(--ease);
+  }
+  .railBtn:active { background: rgba(255, 255, 255, 0.1); }
+  .chevDown { transform: rotate(180deg); }
+  .railBody { padding-bottom: 10px; }
+  .composer {
+    position: sticky;
+    bottom: 0;
+    padding-bottom: 6px;
+    background: linear-gradient(to top, var(--glass-strong) 70%, transparent);
+  }
 }
 
 .gate { position: relative; z-index: 1; min-height: 100dvh; display: grid; place-items: center; padding: 24px; }
@@ -388,6 +523,8 @@
 
 @media (max-width: 720px) {
   .top { padding: 10px 14px; gap: 8px; }
+  .tools, .topDivider, .level { display: none; }
+  .overflowWrap { display: block; }
   .wordmark { font-size: 17px; }
   .roomName { font-size: 15px; }
   .topRight { gap: 10px; }
@@ -398,35 +535,6 @@
   .grid { --cols: 1 !important; grid-auto-rows: minmax(0, 1fr); }
   .tile { border-radius: 12px; }
 
-  /* chat and minutes open as a sheet, the stage keeps its height */
-  .rail {
-    position: fixed;
-    left: 0;
-    right: 0;
-    bottom: 0;
-    width: auto;
-    flex: none;
-    margin: 0;
-    height: 62dvh;
-    border-radius: 18px 18px 0 0;
-    border-bottom: 0;
-    z-index: 40;
-    transform: translateY(0);
-    animation: sheetIn var(--t) var(--ease-out) both;
-  }
-  .railHidden { display: none; }
-  @keyframes sheetIn {
-    from { transform: translateY(18px); opacity: 0; }
-    to { transform: none; opacity: 1; }
-  }
-  .sheetHandle {
-    display: block;
-    width: 40px;
-    height: 4px;
-    border-radius: 2px;
-    background: var(--line-strong);
-    margin: 8px auto 2px;
-  }
   .controls {
     padding: 8px 10px calc(10px + env(safe-area-inset-bottom));
     position: sticky;
@@ -440,10 +548,10 @@
   .gateTitle { font-size: 26px; }
 }
 
-.railMobileHidden { }
-@media (max-width: 720px) {
-  .railMobileHidden { display: none; }
-}
+.railClosed { }
+.sheetScrim { display: none; }
+.sheetGrab { display: none; }
+.railBtn { display: none; }
 
 .whoLong { }
 @media (max-width: 720px) {

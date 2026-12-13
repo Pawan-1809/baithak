@@ -4,6 +4,7 @@ import { useCallback, useEffect, useMemo, useRef, useState } from "react";
 import { attachDoc, createRoomDoc, type ChatMessage, type RoomDoc, type TranscriptLine } from "./doc";
 import * as sig from "./signal";
 import { createSession, newPeerConnection, publishOn, subscribeOn } from "./sfu";
+import { startPortraitBlur, startSoftBlur, type BlurMode } from "./portrait-blur";
 
 export type Participant = {
   id: string;
@@ -49,6 +50,7 @@ export function useCall(code: string, name: string) {
   const [micLevel, setMicLevel] = useState(0);
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [blurOn, setBlurOn] = useState(false);
+  const [blurMode, setBlurMode] = useState<BlurMode>("off");
 
   const roomRef = useRef<RoomDoc | null>(null);
   const docLinkRef = useRef<{ setScribe: (v: boolean) => void; destroy: () => void } | null>(null);
@@ -478,47 +480,35 @@ export function useCall(code: string, name: string) {
     }
   }, [ensurePublisher, pushTrackToDirectory, screenOn]);
 
-  const toggleBlur = useCallback(async () => {
+  // Portrait blur first: keep the person sharp, blur the room behind them.
+  // If the model will not load (no wasm, no GPU, a locked-down browser) the
+  // whole frame is softened instead, and the UI says which one is running.
+  const toggleBlur = useCallback(async (): Promise<BlurMode> => {
     const video = localStreamRef.current?.getVideoTracks()[0];
     const pc = pubPcRef.current;
-    if (!video || !pc) return;
+    if (!video || !pc) return "off";
+    const sender = pc.getSenders().find((s) => s.track?.kind === "video");
+
     if (blurRef.current) {
-      const sender = pc.getSenders().find((s) => s.track?.kind === "video");
-      await sender?.replaceTrack(video);
       blurRef.current.stop();
       blurRef.current = null;
+      await sender?.replaceTrack(video);
       setBlurOn(false);
-      return;
+      setBlurMode("off");
+      return "off";
     }
-    const src = document.createElement("video");
-    src.srcObject = new MediaStream([video]);
-    src.muted = true;
-    await src.play().catch(() => {});
-    const canvas = document.createElement("canvas");
-    canvas.width = 640;
-    canvas.height = 480;
-    const ctx = canvas.getContext("2d");
-    let raf = 0;
-    const draw = () => {
-      if (!ctx) return;
-      // a soft focus, not a fake background: the whole frame is softened
-      ctx.filter = "blur(9px)";
-      ctx.drawImage(src, 0, 0, canvas.width, canvas.height);
-      raf = requestAnimationFrame(draw);
-    };
-    draw();
-    const blurred = canvas.captureStream(15).getVideoTracks()[0];
-    const sender = pc.getSenders().find((s) => s.track?.kind === "video");
-    await sender?.replaceTrack(blurred);
-    blurRef.current = {
-      track: blurred,
-      stop: () => {
-        cancelAnimationFrame(raf);
-        blurred.stop();
-        src.srcObject = null;
-      },
-    };
+
+    let handle;
+    try {
+      handle = await startPortraitBlur(video);
+    } catch {
+      handle = startSoftBlur(video);
+    }
+    await sender?.replaceTrack(handle.track);
+    blurRef.current = { track: handle.track, stop: handle.stop };
     setBlurOn(true);
+    setBlurMode(handle.mode);
+    return handle.mode;
   }, []);
 
   const sendChat = useCallback((text: string) => {
@@ -555,6 +545,7 @@ export function useCall(code: string, name: string) {
     toggleScreen,
     toggleBlur,
     blurOn,
+    blurMode,
     sendChat,
     writeMinutesNow,
     stopLocalMedia,

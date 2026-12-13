@@ -4,7 +4,7 @@ import { useRouter } from "next/navigation";
 import { use, useEffect, useMemo, useRef, useState } from "react";
 import s from "../room.module.css";
 import {
-  Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot, Blur, Expand, Pip, Pin, Sun, Moon,
+  Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot, Blur, Expand, Pip, Pin, Sun, Moon, Dots, Chevron, Close,
 } from "@/components/icons";
 import { useCall, type Participant } from "@/lib/use-call";
 
@@ -117,6 +117,10 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [draft, setDraft] = useState("");
   const [seconds, setSeconds] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
+  const [toolsOpen, setToolsOpen] = useState(false);
+  const [sheetUp, setSheetUp] = useState(false);
+  const [dragY, setDragY] = useState(0);
+  const dragRef = useRef({ startY: 0, active: false, dy: 0 });
 
   useEffect(() => {
     const t = setInterval(() => setSeconds((v) => v + 1), 1000);
@@ -167,6 +171,81 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     else void el.requestFullscreen?.().catch(() => {});
   }
 
+  function openSheet(kind: "chat" | "minutes" | "live") {
+    setSheet(kind);
+    setSheetUp(false);
+  }
+
+  function closeSheet() {
+    setSheet(null);
+    setSheetUp(false);
+    setDragY(0);
+  }
+
+  useEffect(() => {
+    const vv = window.visualViewport;
+    if (!vv) return;
+    const sync = () => {
+      const kb = Math.max(0, window.innerHeight - vv.height - vv.offsetTop);
+      document.documentElement.style.setProperty("--kb", `${Math.round(kb)}px`);
+    };
+    sync();
+    vv.addEventListener("resize", sync);
+    vv.addEventListener("scroll", sync);
+    return () => {
+      vv.removeEventListener("resize", sync);
+      vv.removeEventListener("scroll", sync);
+    };
+  }, []);
+
+  function dragStart(e: React.PointerEvent) {
+    dragRef.current = { startY: e.clientY, active: true, dy: 0 };
+    (e.currentTarget as HTMLElement).setPointerCapture?.(e.pointerId);
+  }
+  function dragMove(e: React.PointerEvent) {
+    if (!dragRef.current.active) return;
+    const dy = Math.max(0, e.clientY - dragRef.current.startY);
+    dragRef.current.dy = dy;
+    setDragY(dy);
+  }
+  function dragEnd() {
+    if (!dragRef.current.active) return;
+    const dy = dragRef.current.dy;
+    dragRef.current.active = false;
+    if (dy > 90) closeSheet();
+    else setDragY(0);
+  }
+
+  function flipTheme() {
+    setTheme((t) => (t === "dark" ? "light" : "dark"));
+  }
+
+  function openBoard() {
+    window.open("https://excalidraw.com", "_blank", "noopener");
+  }
+
+  function openMinutes() {
+    setTab("minutes");
+    if (sheet === "minutes") closeSheet();
+    else openSheet("minutes");
+    void call.writeMinutesNow();
+  }
+
+  const blurLabel =
+    call.blurMode === "portrait"
+      ? "Portrait blur on"
+      : call.blurMode === "soft"
+        ? "Soft blur on"
+        : "Blur background";
+
+  // say which blur is actually running: the model keeps the person sharp,
+  // the fallback softens the whole frame
+  async function onBlur() {
+    const mode = await call.toggleBlur();
+    if (mode === "portrait") setToast("Portrait blur on: you stay sharp, the room behind you does not.");
+    else if (mode === "soft") setToast("The segmentation model did not load here, so the whole frame is softened.");
+  }
+
   async function enterPip() {
     const video = document.querySelector<HTMLVideoElement>("video:not([muted])") ?? document.querySelector("video");
     if (!video) return;
@@ -214,6 +293,71 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
             <span className={s.whoLong}> in the room</span>
           </span>
           <span className={`${s.timer} mono`}>{clock}</span>
+          <span className={s.topDivider} />
+          <div className={s.tools}>
+            <button className={s.tool} aria-label="Minutes" onClick={openMinutes}>
+              <Sparkle size={17} />
+              <span className={s.tip}>Minutes</span>
+            </button>
+            <button
+              className={`${s.tool} ${call.blurOn ? s.toolOn : ""}`}
+              onClick={onBlur}
+              aria-label={blurLabel}
+            >
+              <Blur size={17} />
+              <span className={s.tip}>{blurLabel}</span>
+            </button>
+            <button className={s.tool} aria-label="Open Excalidraw" onClick={openBoard}>
+              <Board size={17} />
+              <span className={s.tip}>Excalidraw</span>
+            </button>
+            <button className={`${s.tool} ${s.toolDesktop}`} onClick={enterFullscreen} aria-label="Fullscreen">
+              <Expand size={17} />
+              <span className={s.tip}>Fullscreen</span>
+            </button>
+            <button className={`${s.tool} ${s.toolDesktop}`} onClick={enterPip} aria-label="Picture in picture">
+              <Pip size={17} />
+              <span className={s.tip}>Picture in picture</span>
+            </button>
+            <button className={s.tool} onClick={flipTheme} aria-label="Switch theme">
+              {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
+              <span className={s.tip}>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+            </button>
+          </div>
+          <div className={s.overflowWrap}>
+            <button
+              className={`${s.overflow} ${toolsOpen ? s.toolOn : ""}`}
+              aria-label="More controls"
+              aria-expanded={toolsOpen}
+              onClick={() => setToolsOpen((v) => !v)}
+            >
+              <Dots size={18} />
+            </button>
+            {toolsOpen && (
+              <>
+                <button className={s.scrim} aria-label="Close menu" onClick={() => setToolsOpen(false)} />
+                <div className={`${s.menu} glass`}>
+                  <button className={s.menuItem} onClick={() => { setToolsOpen(false); openMinutes(); }}>
+                    <Sparkle size={16} />
+                    <span className={s.menuLabel}>Minutes</span>
+                  </button>
+                  <button className={s.menuItem} onClick={() => { setToolsOpen(false); void onBlur(); }}>
+                    <Blur size={16} />
+                    <span className={s.menuLabel}>Blur</span>
+                    <span className={s.menuState}>{call.blurMode === "off" ? "off" : call.blurMode}</span>
+                  </button>
+                  <button className={s.menuItem} onClick={() => { setToolsOpen(false); openBoard(); }}>
+                    <Board size={16} />
+                    <span className={s.menuLabel}>Excalidraw</span>
+                  </button>
+                  <button className={s.menuItem} onClick={() => { setToolsOpen(false); flipTheme(); }}>
+                    {theme === "dark" ? <Sun size={16} /> : <Moon size={16} />}
+                    <span className={s.menuLabel}>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
+                  </button>
+                </div>
+              </>
+            )}
+          </div>
         </div>
       </header>
 
@@ -233,14 +377,26 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
           </div>
         </div>
 
-        <aside className={`${s.rail} glass ${sheet === null ? s.railMobileHidden : ""}`}>
-          <button className={s.sheetHandle} onClick={() => setSheet(null)} aria-label="Close panel" />
+        {sheet !== null && <button className={s.sheetScrim} onClick={closeSheet} aria-label="Close panel" />}
+        <aside
+          className={`${s.rail} glass ${sheet === null ? s.railClosed : ""} ${sheetUp ? s.railExpanded : ""}`}
+          style={{ ["--drag" as string]: `${dragY}px` }}
+        >
+          <div
+            className={s.sheetGrab}
+            onPointerDown={dragStart}
+            onPointerMove={dragMove}
+            onPointerUp={dragEnd}
+            onPointerCancel={dragEnd}
+          >
+            <span className={s.sheetHandle} />
+          </div>
           <div className={s.railHead}>
             <button
               className={`${s.tab} ${tab === "chat" ? s.tabOn : ""}`}
               onClick={() => {
                 setTab("chat");
-                setSheet("chat");
+                openSheet("chat");
               }}
             >
               <Chat size={14} /> Chat
@@ -249,7 +405,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               className={`${s.tab} ${tab === "transcript" ? s.tabOn : ""}`}
               onClick={() => {
                 setTab("transcript");
-                setSheet("live");
+                openSheet("live");
               }}
             >
               <Dot /> Live
@@ -258,10 +414,20 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               className={`${s.tab} ${tab === "minutes" ? s.tabOn : ""}`}
               onClick={() => {
                 setTab("minutes");
-                setSheet("minutes");
+                openSheet("minutes");
               }}
             >
               <Sparkle size={14} /> Minutes
+            </button>
+            <button
+              className={s.railBtn}
+              onClick={() => setSheetUp((v) => !v)}
+              aria-label={sheetUp ? "Collapse panel" : "Expand panel"}
+            >
+              <Chevron className={sheetUp ? s.chevDown : ""} />
+            </button>
+            <button className={s.railBtn} onClick={closeSheet} aria-label="Close panel">
+              <Close />
             </button>
           </div>
 
@@ -425,59 +591,16 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
           </button>
           <span className={s.sep} />
           <button
-            className={`${s.ctl} ${call.blurOn ? s.ctlOn : ""}`}
-            onClick={call.toggleBlur}
-            aria-label="Blur camera"
-          >
-            <Blur />
-            <span className={s.tip}>{call.blurOn ? "Blur off" : "Blur camera"}</span>
-          </button>
-          <button
-            className={s.ctl}
-            onClick={() => window.open("https://excalidraw.com", "_blank", "noopener")}
-            aria-label="Open Excalidraw"
-          >
-            <Board />
-            <span className={s.tip}>Excalidraw</span>
-          </button>
-          <button className={`${s.ctl} ${s.ctlDesktop}`} onClick={enterFullscreen} aria-label="Fullscreen">
-            <Expand />
-            <span className={s.tip}>Fullscreen</span>
-          </button>
-          <button className={`${s.ctl} ${s.ctlDesktop}`} onClick={enterPip} aria-label="Picture in picture">
-            <Pip />
-            <span className={s.tip}>Picture in picture</span>
-          </button>
-          <button
-            className={s.ctl}
-            onClick={() => setTheme((t) => (t === "dark" ? "light" : "dark"))}
-            aria-label="Switch theme"
-          >
-            {theme === "dark" ? <Sun /> : <Moon />}
-            <span className={s.tip}>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
-          </button>
-          <button
-            className={s.ctl}
+            className={`${s.ctl} ${sheet === "chat" ? s.ctlOn : ""}`}
             aria-label="Chat"
             onClick={() => {
               setTab("chat");
-              setSheet(sheet === "chat" ? null : "chat");
+              if (sheet === "chat") closeSheet();
+              else openSheet("chat");
             }}
           >
             <Chat />
             <span className={s.tip}>Chat</span>
-          </button>
-          <button
-            className={s.ctl}
-            aria-label="Minutes"
-            onClick={() => {
-              setTab("minutes");
-              setSheet(sheet === "minutes" ? null : "minutes");
-              void call.writeMinutesNow();
-            }}
-          >
-            <Sparkle />
-            <span className={s.tip}>Minutes</span>
           </button>
           <span className={s.sep} />
           <button className={`${s.ctl} ${s.leave}`} aria-label="Leave" onClick={onLeave}>

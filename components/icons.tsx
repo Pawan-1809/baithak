@@ -144,3 +144,17 @@ export const Moon = ({ size, className }: P) => (
     <path d="M20 14.5A8 8 0 0 1 9.5 4a8.2 8.2 0 1 0 10.5 10.5z" />
   </svg>
 );
+
+export const Dots = ({ size, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden strokeWidth={2.2}>
+    <circle cx="5" cy="12" r="1" fill="currentColor" />
+    <circle cx="12" cy="12" r="1" fill="currentColor" />
+    <circle cx="19" cy="12" r="1" fill="currentColor" />
+  </svg>
+);
+
+export const Chevron = ({ size = 18, className }: P) => (
+  <svg {...base(size)} className={className} aria-hidden>
+    <path d="M6 14.5 12 8.5l6 6" />
+  </svg>
+);
