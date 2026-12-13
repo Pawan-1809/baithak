@@ -1,7 +1,7 @@
 "use client";
 
 import { useRouter } from "next/navigation";
-import { use, useEffect, useMemo, useRef, useState } from "react";
+import { use, useCallback, useEffect, useMemo, useRef, useState } from "react";
 import s from "../room.module.css";
 import {
   Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot, Blur, Expand, Pip, Pin, Sun, Moon, Dots, Chevron, Close,
@@ -18,12 +18,42 @@ function clockOf(ts: number) {
 
 function Video({ stream, muted, mirror }: { stream?: MediaStream | null; muted?: boolean; mirror?: boolean }) {
   const ref = useRef<HTMLVideoElement | null>(null);
-  useEffect(() => {
-    if (ref.current && stream) ref.current.srcObject = stream;
+
+  // A tile can be re-mounted when the layout reflows (docking, undocking,
+  // joining, leaving), and a stream can gain its track after the element
+  // exists. Both used to leave a black rectangle, so the element reattaches
+  // and asks to play every time either side changes.
+  const attach = useCallback(() => {
+    const el = ref.current;
+    if (!el || !stream) return;
+    if (el.srcObject !== stream) el.srcObject = stream;
+    const play = () => {
+      void el.play().catch(() => {});
+    };
+    play();
+    if (el.readyState < 2) {
+      window.setTimeout(play, 200);
+      window.setTimeout(play, 700);
+    }
   }, [stream]);
+
+  useEffect(() => {
+    attach();
+  }, [attach]);
+
+  useEffect(() => {
+    if (!stream) return;
+    const onAdd = () => attach();
+    stream.addEventListener("addtrack", onAdd);
+    return () => stream.removeEventListener("addtrack", onAdd);
+  }, [stream, attach]);
+
   return (
     <video
-      ref={ref}
+      ref={(el) => {
+        ref.current = el;
+        if (el) attach();
+      }}
       autoPlay
       playsInline
       muted={muted}
@@ -194,9 +224,14 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     }
   }
   const now = Date.now();
-  if (loudest && loudest.id !== spotRef.current.id) {
-    if (now - spotRef.current.at > 1400) spotRef.current = { id: loudest.id, at: now };
-  } else if (loudest) {
+  const current = remotes.find((p) => p.id === spotRef.current.id);
+  const currentLevel = current ? call.levels[current.id] ?? 0 : 0;
+  // switch only when someone is clearly louder than whoever holds the
+  // spotlight, otherwise two similar voices make the whole grid jump
+  const clearlyLouder = !!loudest && loudest.id !== spotRef.current.id && top > currentLevel * 1.4 + 0.004;
+  if (clearlyLouder && now - spotRef.current.at > 2000) {
+    spotRef.current = { id: loudest!.id, at: now };
+  } else if (loudest && loudest.id === spotRef.current.id) {
     spotRef.current.at = now;
   }
   const held = remotes.find((p) => p.id === spotRef.current.id) ?? remotes[0];
@@ -218,7 +253,9 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     ? remotesNotSpot
     : remotesNotSpot.slice(0, Math.max(0, slotsForRemotes - (needsMoreTile ? 1 : 0)));
   const hiddenCount = remotesNotSpot.length - shownRemotes.length;
-  const stripCells = selfInStrip && selfP ? [selfP, ...shownRemotes] : shownRemotes;
+  // self keeps its own cell at the end of the strip at all times: docking only
+  // changes where that cell sits, so its video element is never torn down
+  const stripCells = selfP && selfP.id !== spotlight.id ? [...shownRemotes, selfP] : shownRemotes;
   const others = stripCells;
 
   function enterFullscreen() {
@@ -458,11 +495,11 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 >
                   {others.map((p) => (
                     <div
-                      className={s.stripCell}
+                      className={`${s.stripCell} ${p.isSelf && dockSelf ? s.stripCellDock : ""}`}
                       key={p.id}
-                      onClick={p.isSelf && dockable ? () => setSelfRestored(false) : undefined}
+                      onClick={p.isSelf && dockable ? () => setSelfRestored(dockSelf) : undefined}
                       role={p.isSelf && dockable ? "button" : undefined}
-                      aria-label={p.isSelf && dockable ? "Dock my video" : undefined}
+                      aria-label={p.isSelf && dockSelf ? "Restore my video" : p.isSelf ? "Dock my video" : undefined}
                     >
                       <Tile
                         p={p}
@@ -488,12 +525,6 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               )}
             </div>
           </div>
-          {dockSelf && selfP && (
-            <button className={s.dock} onClick={() => setSelfRestored(true)} aria-label="Restore my video">
-              <Tile p={selfP} stream={(call.previewStream ?? call.localStream) ?? undefined} compact />
-              <span className={s.dockHint}>restore</span>
-            </button>
-          )}
         </div>
 
         {sheet !== null && <button className={s.sheetScrim} onClick={closeSheet} aria-label="Close panel" />}
