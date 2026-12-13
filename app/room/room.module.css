@@ -172,6 +172,37 @@
 }
 .moreTile:hover { border-color: rgba(224, 145, 63, 0.5); color: var(--ink); background: rgba(224, 145, 63, 0.06); }
 .moreCount { font-family: var(--font-display); font-size: 22px; color: var(--ink); }
+
+/* the docked self view: small, out of the grid, above the control bar */
+.dock {
+  position: absolute;
+  right: 26px;
+  bottom: 18px;
+  width: 148px;
+  height: 104px;
+  border-radius: var(--r-md);
+  overflow: hidden;
+  border: 1px solid rgba(224, 145, 63, 0.4);
+  box-shadow: 0 14px 34px -16px rgba(0, 0, 0, 0.85);
+  z-index: 50;
+  animation: dockIn var(--t) var(--ease-out) both;
+}
+@keyframes dockIn { from { opacity: 0; transform: translateY(6px) scale(0.96); } to { opacity: 1; transform: none; } }
+.dock .tile { height: 100%; border: 0; border-radius: 0; }
+.dock .chip { font-size: 10px; padding: 3px 7px; left: 6px; bottom: 6px; white-space: nowrap; max-width: calc(100% - 12px); overflow: hidden; }
+.dockHint {
+  position: absolute;
+  right: 6px;
+  top: 6px;
+  padding: 2px 7px;
+  border-radius: var(--r-pill);
+  background: rgba(10, 10, 9, 0.66);
+  color: var(--ink-soft);
+  font-size: 10px;
+  opacity: 0;
+  transition: opacity var(--t) var(--ease);
+}
+.dock:hover .dockHint { opacity: 1; }
 .moreLabel { font-size: 11.5px; color: var(--ink-mute); }
 
 .tile {
@@ -580,6 +611,7 @@
   .frame { padding: 6px; border-radius: 14px; }
   .stageGrid { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
   .strip { grid-template-columns: repeat(var(--stripColsNarrow, 2), minmax(0, 1fr)); gap: 6px; }
+  .dock { width: 104px; height: 76px; right: 16px; bottom: 12px; }
   .stripAll { grid-auto-rows: 78px; }
   .moreCount { font-size: 18px; }
   .tile { border-radius: 12px; }

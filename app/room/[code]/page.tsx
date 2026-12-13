@@ -32,7 +32,17 @@ function Video({ stream, muted, mirror }: { stream?: MediaStream | null; muted?:
   );
 }
 
-function Tile({ p, stream, screen }: { p: Participant; stream?: MediaStream; screen?: MediaStream }) {
+function Tile({
+  p,
+  stream,
+  screen,
+  compact,
+}: {
+  p: Participant;
+  stream?: MediaStream;
+  screen?: MediaStream;
+  compact?: boolean;
+}) {
   const showing = p.screenOn && screen ? screen : stream;
   return (
     <div className={`${s.tile} ${p.isSelf ? s.tileSelf : ""}`}>
@@ -42,9 +52,9 @@ function Tile({ p, stream, screen }: { p: Participant; stream?: MediaStream; scr
       {showing && <Video stream={showing} muted={p.isSelf} mirror={p.isSelf} />}
       <span className={`${s.chip} ${p.micOn ? "" : s.chipMuted}`}>
         {p.micOn ? <Mic size={12} /> : <MicOff size={12} />}
-        {p.name}
-        {p.isSelf ? " (you)" : ""}
-        {p.screenOn ? " · presenting" : ""}
+        {compact ? p.name.split(" ")[0] : p.name}
+        {!compact && p.isSelf ? " (you)" : ""}
+        {!compact && p.screenOn ? " · presenting" : ""}
       </span>
       {!showing && !p.camOn && (
         <span className={s.tileOffNote}>
@@ -119,6 +129,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [toast, setToast] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
   const [allTiles, setAllTiles] = useState(false);
+  const [selfRestored, setSelfRestored] = useState(false);
   const spotRef = useRef({ id: "", at: 0 });
   const [sheetUp, setSheetUp] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -191,7 +202,24 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const held = remotes.find((p) => p.id === spotRef.current.id) ?? remotes[0];
   const sharer = people.find((p) => p.screenOn);
   const spotlight = sharer ?? held ?? people[0];
-  const others = people.filter((p) => p.id !== spotlight.id);
+
+  // In a room of five or more, your own tile docks to a small floating view
+  // instead of taking a grid slot: you know what you look like, and the room
+  // needs the space. Tap it to put it back, tap it there to dock it again.
+  const selfP = people.find((p) => p.isSelf);
+  const dockable = people.length > 4;
+  const dockSelf = dockable && !selfRestored && !!selfP && selfP.id !== spotlight.id;
+  const remotesNotSpot = people.filter((p) => !p.isSelf && p.id !== spotlight.id);
+  const selfInStrip = dockable && selfRestored && !!selfP && selfP.id !== spotlight.id;
+  const CAP = 4;
+  const slotsForRemotes = CAP - (selfInStrip ? 1 : 0);
+  const needsMoreTile = !allTiles && remotesNotSpot.length > slotsForRemotes;
+  const shownRemotes = allTiles
+    ? remotesNotSpot
+    : remotesNotSpot.slice(0, Math.max(0, slotsForRemotes - (needsMoreTile ? 1 : 0)));
+  const hiddenCount = remotesNotSpot.length - shownRemotes.length;
+  const stripCells = selfInStrip && selfP ? [selfP, ...shownRemotes] : shownRemotes;
+  const others = stripCells;
 
   function enterFullscreen() {
     const el = document.documentElement;
@@ -428,8 +456,14 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                     ["--stripColsNarrow" as string]: String(Math.min(others.length, 2)),
                   }}
                 >
-                  {(allTiles ? others : others.slice(0, 3)).map((p) => (
-                    <div className={s.stripCell} key={p.id}>
+                  {others.map((p) => (
+                    <div
+                      className={s.stripCell}
+                      key={p.id}
+                      onClick={p.isSelf && dockable ? () => setSelfRestored(false) : undefined}
+                      role={p.isSelf && dockable ? "button" : undefined}
+                      aria-label={p.isSelf && dockable ? "Dock my video" : undefined}
+                    >
                       <Tile
                         p={p}
                         stream={
@@ -439,9 +473,9 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                       />
                     </div>
                   ))}
-                  {!allTiles && others.length > 3 && (
+                  {needsMoreTile && (
                     <button className={`${s.stripCell} ${s.moreTile}`} onClick={() => setAllTiles(true)}>
-                      <span className={s.moreCount}>+{others.length - 3}</span>
+                      <span className={s.moreCount}>+{hiddenCount}</span>
                       <span className={s.moreLabel}>more</span>
                     </button>
                   )}
@@ -454,6 +488,12 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               )}
             </div>
           </div>
+          {dockSelf && selfP && (
+            <button className={s.dock} onClick={() => setSelfRestored(true)} aria-label="Restore my video">
+              <Tile p={selfP} stream={(call.previewStream ?? call.localStream) ?? undefined} compact />
+              <span className={s.dockHint}>restore</span>
+            </button>
+          )}
         </div>
 
         {sheet !== null && <button className={s.sheetScrim} onClick={closeSheet} aria-label="Close panel" />}
