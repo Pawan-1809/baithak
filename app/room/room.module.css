@@ -131,13 +131,48 @@
   overflow: hidden;
 }
 
-.grid {
+/* one big tile for whoever is talking or sharing, the rest in a strip below */
+.stageGrid {
   height: 100%;
   display: grid;
+  grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
   gap: 10px;
-  grid-template-columns: repeat(var(--cols, 2), minmax(0, 1fr));
-  grid-auto-rows: minmax(0, 1fr);
 }
+.stageGridAlone { grid-template-rows: minmax(0, 1fr); }
+.spot { position: relative; min-height: 0; }
+.spot .tile { height: 100%; }
+.spotScreen .tile { border-color: rgba(224, 145, 63, 0.3); }
+
+.strip {
+  display: grid;
+  grid-template-columns: repeat(var(--stripCols, 4), minmax(0, 1fr));
+  grid-auto-rows: minmax(0, 1fr);
+  gap: 8px;
+  min-height: 0;
+  overflow-y: auto;
+  overscroll-behavior: contain;
+  scrollbar-width: thin;
+}
+.stripCell { position: relative; min-height: 0; min-width: 0; }
+.stripCell .tile { height: 100%; }
+.stripAll {
+  grid-template-columns: repeat(2, minmax(0, 1fr));
+  grid-auto-rows: 92px;
+  align-content: start;
+}
+.moreTile {
+  display: grid;
+  place-content: center;
+  gap: 2px;
+  border-radius: var(--r-md);
+  border: 1px dashed var(--line-strong);
+  background: rgba(255, 255, 255, 0.03);
+  color: var(--ink-soft);
+  transition: border-color var(--t) var(--ease), color var(--t) var(--ease), background var(--t) var(--ease);
+}
+.moreTile:hover { border-color: rgba(224, 145, 63, 0.5); color: var(--ink); background: rgba(224, 145, 63, 0.06); }
+.moreCount { font-family: var(--font-display); font-size: 22px; color: var(--ink); }
+.moreLabel { font-size: 11.5px; color: var(--ink-mute); }
 
 .tile {
   position: relative;
@@ -382,7 +417,8 @@
 @keyframes toastIn { from { opacity: 0; transform: translateY(6px); } to { opacity: 1; transform: none; } }
 
 @media (max-width: 900px) {
-  .grid { --cols: 1 !important; }
+  .stageGrid { grid-template-rows: minmax(0, 1.4fr) minmax(0, 1fr); }
+  .strip { --stripCols: 4; }
 
   /* the panel is a bottom sheet on touch: half height, expandable to full,
      dragged down or tapped outside to dismiss */
@@ -542,7 +578,10 @@
   .body { flex-direction: column; }
   .stage { padding: 10px 10px 0; }
   .frame { padding: 6px; border-radius: 14px; }
-  .grid { --cols: 1 !important; grid-auto-rows: minmax(0, 1fr); }
+  .stageGrid { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
+  .strip { grid-template-columns: repeat(var(--stripColsNarrow, 2), minmax(0, 1fr)); gap: 6px; }
+  .stripAll { grid-auto-rows: 78px; }
+  .moreCount { font-size: 18px; }
   .tile { border-radius: 12px; }
 
   .shell { height: var(--vvh, 100dvh); overflow: hidden; }

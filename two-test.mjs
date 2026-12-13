@@ -1,0 +1,22 @@
+import { chromium } from 'playwright';
+const base = 'https://baithak-five-tau.vercel.app';
+const room = 'tw-' + Math.random().toString(36).slice(2, 6);
+const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
+const ctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
+const phone = await ctx.newPage();
+await phone.goto(`${base}/room/${room}?name=Pawan`, { waitUntil: 'domcontentloaded' });
+await phone.waitForTimeout(4000);
+await phone.screenshot({ path: '/downloads/baithak-crowd-1.png' });
+const ctx2 = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 1180, height: 720 } });
+const other = await ctx2.newPage();
+await other.goto(`${base}/room/${room}?name=Rhea`, { waitUntil: 'domcontentloaded' });
+await phone.waitForTimeout(6000);
+const spot = await phone.evaluate(() => {
+  const s = document.querySelector('[class*="spot"]');
+  const cell = document.querySelector('[class*="stripCell"]');
+  const b = (el) => el ? [Math.round(el.getBoundingClientRect().width), Math.round(el.getBoundingClientRect().height)] : null;
+  return { spot: b(s), stripCell: b(cell), vids: [...document.querySelectorAll('video')].map(v => v.videoWidth) };
+});
+console.log('TWO', JSON.stringify(spot));
+await phone.screenshot({ path: '/downloads/baithak-crowd-2.png' });
+await browser.close();

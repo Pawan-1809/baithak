@@ -48,6 +48,7 @@ export function useCall(code: string, name: string) {
   const [transcribing, setTranscribing] = useState(false);
   const [aiError, setAiError] = useState<string | null>(null);
   const [micLevel, setMicLevel] = useState(0);
+  const [levels, setLevels] = useState<Record<string, number>>({});
   const [localStream, setLocalStream] = useState<MediaStream | null>(null);
   const [blurOn, setBlurOn] = useState(false);
   const [blurMode, setBlurMode] = useState<BlurMode>("off");
@@ -66,6 +67,8 @@ export function useCall(code: string, name: string) {
   const subChainRef = useRef<Promise<unknown>>(Promise.resolve());
   const recorderRef = useRef<MediaRecorder | null>(null);
   const audioElsRef = useRef<Map<string, HTMLAudioElement>>(new Map());
+  const levelCtxRef = useRef<AudioContext | null>(null);
+  const analysersRef = useRef<Map<string, { analyser: AnalyserNode; data: Uint8Array }>>(new Map());
   const blurRef = useRef<{ stop: () => void; track: MediaStreamTrack } | null>(null);
   const lastLineRef = useRef<string>("");
   const meterRef = useRef<ReturnType<typeof setInterval> | null>(null);
@@ -147,6 +150,18 @@ export function useCall(code: string, name: string) {
         }
         el.srcObject = new MediaStream([ev.track]);
         void el.play().catch(() => {});
+        try {
+          levelCtxRef.current ??= new AudioContext();
+          const ctx = levelCtxRef.current;
+          const src = ctx.createMediaStreamSource(new MediaStream([ev.track]));
+          const analyser = ctx.createAnalyser();
+          analyser.fftSize = 512;
+          src.connect(analyser);
+          analysersRef.current.set(ref.peerId, { analyser, data: new Uint8Array(analyser.fftSize) });
+        } catch {
+          // no audio graph (a locked-down browser): the spotlight falls back
+          // to whoever the room already has
+        }
         return;
       }
       setStreams((prev) => ({
@@ -201,6 +216,23 @@ export function useCall(code: string, name: string) {
     },
     [ensureReceiver, peerId],
   );
+
+  useEffect(() => {
+    const id = setInterval(() => {
+      const next: Record<string, number> = {};
+      analysersRef.current.forEach(({ analyser, data }, peerId) => {
+        analyser.getByteTimeDomainData(data as Uint8Array<ArrayBuffer>);
+        let sum = 0;
+        for (let i = 0; i < data.length; i++) {
+          const v = (data[i] - 128) / 128;
+          sum += v * v;
+        }
+        next[peerId] = Math.sqrt(sum / data.length);
+      });
+      setLevels(next);
+    }, 220);
+    return () => clearInterval(id);
+  }, []);
 
   /* ---------- transcript ---------- */
 
@@ -539,6 +571,7 @@ export function useCall(code: string, name: string) {
     transcribing,
     aiError,
     micLevel,
+    levels,
     room: roomRef,
     localStream,
     micOn,

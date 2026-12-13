@@ -118,6 +118,8 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [seconds, setSeconds] = useState(0);
   const [toast, setToast] = useState<string | null>(null);
   const [toolsOpen, setToolsOpen] = useState(false);
+  const [allTiles, setAllTiles] = useState(false);
+  const spotRef = useRef({ id: "", at: 0 });
   const [sheetUp, setSheetUp] = useState(false);
   const [dragY, setDragY] = useState(0);
   const dragRef = useRef({ startY: 0, active: false, dy: 0 });
@@ -163,7 +165,29 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const people: Participant[] = call.participants.length
     ? call.participants
     : [{ id: call.peerId, name, camOn: call.camOn, micOn: call.micOn, screenOn: call.screenOn, isSelf: true }];
-  const cols = people.length <= 1 ? 1 : people.length <= 4 ? 2 : people.length <= 9 ? 3 : 4;
+  // Who gets the big tile: a screen share always wins, then whoever is loudest.
+  // The speaker is held for a moment so the spotlight does not flicker between
+  // two people breathing at the same level.
+  const levelOf = (p: Participant) => (p.isSelf ? call.micLevel : call.levels[p.id] ?? 0);
+  let loudest: Participant | null = null;
+  let top = 0.015;
+  for (const p of people) {
+    const l = levelOf(p);
+    if (l > top) {
+      top = l;
+      loudest = p;
+    }
+  }
+  const now = Date.now();
+  if (loudest && loudest.id !== spotRef.current.id) {
+    if (now - spotRef.current.at > 1400) spotRef.current = { id: loudest.id, at: now };
+  } else if (loudest) {
+    spotRef.current.at = now;
+  }
+  const held = people.find((p) => p.id === spotRef.current.id);
+  const sharer = people.find((p) => p.screenOn);
+  const spotlight = sharer ?? held ?? people.find((p) => !p.isSelf) ?? people[0];
+  const others = people.filter((p) => p.id !== spotlight.id);
 
   function enterFullscreen() {
     const el = document.documentElement;
@@ -380,17 +404,50 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
       <div className={s.body}>
         <div className={s.stage}>
           <div className={s.frame}>
-            <div className={s.grid} style={{ ["--cols" as string]: cols }}>
-              {people.map((p) => (
+            <div className={`${s.stageGrid} ${others.length ? "" : s.stageGridAlone}`}>
+              <div className={`${s.spot} ${spotlight.screenOn ? s.spotScreen : ""}`}>
                 <Tile
-                  key={p.id}
-                  p={p}
+                  p={spotlight}
                   stream={
-                    p.isSelf ? (call.previewStream ?? call.localStream) ?? undefined : call.streams[p.id]?.cam
+                    spotlight.isSelf
+                      ? (call.previewStream ?? call.localStream) ?? undefined
+                      : call.streams[spotlight.id]?.cam
                   }
-                  screen={p.isSelf ? undefined : call.streams[p.id]?.screen}
+                  screen={spotlight.isSelf ? undefined : call.streams[spotlight.id]?.screen}
                 />
-              ))}
+              </div>
+              {others.length > 0 && (
+                <div
+                  className={`${s.strip} ${allTiles ? s.stripAll : ""}`}
+                  style={{
+                    ["--stripCols" as string]: String(Math.min(others.length, 4)),
+                    ["--stripColsNarrow" as string]: String(Math.min(others.length, 2)),
+                  }}
+                >
+                  {(allTiles ? others : others.slice(0, 3)).map((p) => (
+                    <div className={s.stripCell} key={p.id}>
+                      <Tile
+                        p={p}
+                        stream={
+                          p.isSelf ? (call.previewStream ?? call.localStream) ?? undefined : call.streams[p.id]?.cam
+                        }
+                        screen={p.isSelf ? undefined : call.streams[p.id]?.screen}
+                      />
+                    </div>
+                  ))}
+                  {!allTiles && others.length > 3 && (
+                    <button className={`${s.stripCell} ${s.moreTile}`} onClick={() => setAllTiles(true)}>
+                      <span className={s.moreCount}>+{others.length - 3}</span>
+                      <span className={s.moreLabel}>more</span>
+                    </button>
+                  )}
+                  {allTiles && (
+                    <button className={`${s.stripCell} ${s.moreTile}`} onClick={() => setAllTiles(false)}>
+                      <span className={s.moreLabel}>show less</span>
+                    </button>
+                  )}
+                </div>
+              )}
             </div>
           </div>
         </div>
