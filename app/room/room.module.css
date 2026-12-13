@@ -118,10 +118,13 @@
 /* ---------- body ---------- */
 .body { display: flex; min-height: 0; }
 
-.stage { position: relative; flex: 1; min-width: 0; padding: 16px 16px 4px; }
+/* min-height 0: without it a flex item refuses to shrink below its content,
+   which is how the stage used to slide under the control bar on a phone */
+.stage { position: relative; flex: 1; min-width: 0; min-height: 0; padding: 16px 16px 4px; }
 .frame {
   position: relative;
   height: 100%;
+  min-height: 0;
   border-radius: var(--r-lg);
   background: var(--stage);
   padding: 10px;
@@ -134,8 +137,11 @@
 /* one big tile for whoever is talking or sharing, the rest in a strip below */
 .stageGrid {
   height: 100%;
+  min-height: 0;
   display: grid;
-  grid-template-rows: minmax(0, 1.5fr) minmax(0, 1fr);
+  /* the strip takes the height its rows need, so a row is never left half
+     behind the control bar; the spotlight takes what is left */
+  grid-template-rows: minmax(0, 1fr) auto;
   gap: 10px;
 }
 .stageGridAlone { grid-template-rows: minmax(0, 1fr); }
@@ -146,9 +152,13 @@
 .strip {
   display: grid;
   grid-template-columns: repeat(var(--stripCols, 4), minmax(0, 1fr));
-  grid-auto-rows: minmax(74px, 1fr);
+  grid-auto-rows: minmax(var(--rowh, 96px), 1fr);
   gap: 8px;
   min-height: 0;
+  align-content: start;
+  /* a whole number of rows, so a tile is never left half-clipped */
+  height: calc(var(--rows, 1) * var(--rowh, 96px) + (var(--rows, 1) - 1) * 8px);
+  max-height: none;
   overflow-y: auto;
   overscroll-behavior-y: contain;
   -webkit-overflow-scrolling: touch;
@@ -157,10 +167,15 @@
 }
 .stripCell { position: relative; min-height: 0; min-width: 0; }
 .stripCell .tile { height: 100%; }
+/* room for the docked self view, so no cell ever sits underneath it */
+/* the strip's own box stops above the dock, so nothing can sit under it */
+.stripWithDock { margin-bottom: calc(var(--dockh, 104px) + 8px); }
 .stripAll {
   grid-template-columns: repeat(2, minmax(0, 1fr));
   grid-auto-rows: 92px;
   align-content: start;
+  height: auto;
+  max-height: 46%;
 }
 .moreTile {
   display: grid;
@@ -627,11 +642,25 @@
   .stage { padding: 10px 10px 0; }
   .frame { padding: 6px; border-radius: 14px; }
   .stageGrid { grid-template-rows: minmax(0, 1.25fr) minmax(0, 1fr); gap: 8px; }
-  .strip { grid-template-columns: repeat(var(--stripColsNarrow, 2), minmax(0, 1fr)); gap: 6px; }
+  .strip {
+    grid-template-columns: repeat(var(--stripColsNarrow, 2), minmax(0, 1fr));
+    gap: 6px;
+    --rowh: 74px;
+    --rows: 2;
+    height: calc(2 * 74px + 6px);
+    max-height: none;
+  }
+  .stripAll { height: auto; max-height: 58%; grid-auto-rows: 78px; }
   .dock { width: 104px; height: 76px; right: 16px; bottom: 12px; }
   .stripCellDock { width: 104px; height: 76px; right: 14px; bottom: calc(var(--barh, 76px) + 10px); }
-  .stripAll { grid-auto-rows: 78px; }
-  .stripAll { grid-auto-rows: 78px; }
+  /* room for the docked self view, so no cell ever sits underneath it */
+/* the strip's own box stops above the dock, so nothing can sit under it */
+.stripWithDock { margin-bottom: calc(var(--dockh, 104px) + 8px); }
+.stripAll { grid-auto-rows: 78px; }
+  /* room for the docked self view, so no cell ever sits underneath it */
+/* the strip's own box stops above the dock, so nothing can sit under it */
+.stripWithDock { margin-bottom: calc(var(--dockh, 104px) + 8px); }
+.stripAll { grid-auto-rows: 78px; }
   .moreCount { font-size: 18px; }
   .tile { border-radius: 12px; }
 

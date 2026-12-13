@@ -160,6 +160,14 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [toolsOpen, setToolsOpen] = useState(false);
   const [allTiles, setAllTiles] = useState(false);
   const [selfRestored, setSelfRestored] = useState(false);
+  const [narrow, setNarrow] = useState(false);
+  useEffect(() => {
+    const mq = window.matchMedia("(max-width: 900px)");
+    const sync = () => setNarrow(mq.matches);
+    sync();
+    mq.addEventListener("change", sync);
+    return () => mq.removeEventListener("change", sync);
+  }, []);
   const spotRef = useRef({ id: "", at: 0 });
   const [sheetUp, setSheetUp] = useState(false);
   const [dragY, setDragY] = useState(0);
@@ -246,12 +254,15 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const dockSelf = dockable && !selfRestored && !!selfP && selfP.id !== spotlight.id;
   const remotesNotSpot = people.filter((p) => !p.isSelf && p.id !== spotlight.id);
   const selfInStrip = dockable && selfRestored && !!selfP && selfP.id !== spotlight.id;
+  // The strip packs: every cell is a person or the more-tile, never a blank
+  // placeholder. A short last row is just space, not an empty tile.
+  const cols = narrow ? 2 : 4;
   const CAP = 4;
   const slotsForRemotes = CAP - (selfInStrip ? 1 : 0);
   const needsMoreTile = !allTiles && remotesNotSpot.length > slotsForRemotes;
   const shownRemotes = allTiles
     ? remotesNotSpot
-    : remotesNotSpot.slice(0, Math.max(0, slotsForRemotes - (needsMoreTile ? 1 : 0)));
+    : remotesNotSpot.slice(0, Math.max(1, slotsForRemotes - (needsMoreTile ? 1 : 0)));
   const hiddenCount = remotesNotSpot.length - shownRemotes.length;
   // self keeps its own cell at the end of the strip at all times: docking only
   // changes where that cell sits, so its video element is never torn down
@@ -487,7 +498,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               </div>
               {others.length > 0 && (
                 <div
-                  className={`${s.strip} ${allTiles ? s.stripAll : ""}`}
+                  className={`${s.strip} ${allTiles ? s.stripAll : ""} ${dockSelf ? s.stripWithDock : ""}`}
                   style={{
                     ["--stripCols" as string]: String(Math.min(others.length, 4)),
                     ["--stripColsNarrow" as string]: String(Math.min(others.length, 2)),
