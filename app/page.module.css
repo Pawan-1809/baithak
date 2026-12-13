@@ -1,0 +1,26 @@
+.page { position: relative; z-index: 1; min-height: 100dvh; display: grid; grid-template-rows: auto 1fr; }
+.top { display: flex; align-items: center; padding: 18px 28px; border-bottom: 1px solid var(--line); }
+.wordmark { font-family: var(--font-display); font-size: 20px; }
+.topNote { margin-left: auto; font-size: 12.5px; color: var(--ink-mute); }
+
+.main { display: grid; grid-template-columns: 1.15fr 0.85fr; gap: 48px; padding: 64px 56px 72px; align-items: center; max-width: 1180px; margin: 0 auto; }
+@media (max-width: 900px) { .main { grid-template-columns: 1fr; padding: 36px 22px; gap: 28px; } }
+
+.title { font-family: var(--font-display); font-size: clamp(44px, 6vw, 72px); line-height: 0.98; letter-spacing: -0.025em; }
+.title em { font-style: italic; color: var(--amber); }
+.lede { margin-top: 20px; font-size: 16px; color: var(--ink-soft); max-width: 44ch; line-height: 1.65; }
+.points { margin-top: 30px; display: grid; gap: 10px; }
+.point { display: flex; gap: 10px; font-size: 13.5px; color: var(--ink-soft); }
+.point b { color: var(--ink); font-weight: 600; }
+.tick { color: var(--amber); font-family: var(--font-mono); }
+
+.card { border-radius: var(--r-lg); padding: 22px; }
+.label { font-size: 12px; text-transform: uppercase; letter-spacing: 0.09em; color: var(--ink-mute); margin-bottom: 8px; }
+.input { width: 100%; height: 44px; padding: 0 14px; border-radius: var(--r-sm); border: 1px solid var(--line); background: var(--paper); outline: none; transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease); }
+.input:focus { border-color: var(--amber); box-shadow: 0 0 0 3px var(--amber-wash); }
+.field { margin-bottom: 18px; }
+.actions { display: flex; gap: 10px; margin-top: 4px; }
+.actions .btn { flex: 1; justify-content: center; }
+.or { display: flex; align-items: center; gap: 10px; margin: 20px 0; color: var(--ink-mute); font-size: 12px; }
+.or::before, .or::after { content: ""; height: 1px; flex: 1; background: var(--line); }
+.foot { margin-top: 16px; font-size: 12px; color: var(--ink-mute); line-height: 1.6; }

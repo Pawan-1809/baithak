@@ -1,0 +1,135 @@
+/* Baithak design tokens. One file to change the whole palette. */
+:root {
+  --bone: #f4efe6;
+  --paper: #fbf8f2;
+  --ink: #191816;
+  --ink-soft: #45413c;
+  --ink-mute: #7d766d;
+  --line: rgba(25, 24, 22, 0.13);
+  --line-strong: rgba(25, 24, 22, 0.22);
+  --amber: #b45309;
+  --amber-hot: #c2410c;
+  --amber-wash: rgba(180, 83, 9, 0.09);
+  --stage: #131211;
+  --stage-edge: #201e1b;
+  --danger: #a13d2d;
+
+  --frost: rgba(251, 248, 242, 0.72);
+  --frost-line: rgba(25, 24, 22, 0.10);
+  --frost-shadow: 0 1px 2px rgba(25, 24, 22, 0.06), 0 10px 30px -18px rgba(25, 24, 22, 0.35);
+  --blur: 10px;
+
+  --r-sm: 8px;
+  --r-md: 12px;
+  --r-lg: 18px;
+  --r-pill: 999px;
+
+  --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
+  --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
+  --t-fast: 140ms;
+  --t: 220ms;
+  --t-slow: 420ms;
+
+  --font-ui: -apple-system, BlinkMacSystemFont, "Segoe UI", Inter, system-ui, sans-serif;
+  --font-display: ui-serif, "Iowan Old Style", Georgia, "Times New Roman", serif;
+  --font-mono: ui-monospace, "SF Mono", Menlo, Consolas, monospace;
+}
+
+* { box-sizing: border-box; }
+
+html, body {
+  margin: 0;
+  padding: 0;
+  height: 100%;
+  background: var(--bone);
+  color: var(--ink);
+  font-family: var(--font-ui);
+  font-size: 15px;
+  line-height: 1.5;
+  -webkit-font-smoothing: antialiased;
+  text-rendering: optimizeLegibility;
+}
+
+body::before {
+  /* a very light paper grain, no gradients */
+  content: "";
+  position: fixed;
+  inset: 0;
+  pointer-events: none;
+  opacity: 0.35;
+  background-image: radial-gradient(rgba(25, 24, 22, 0.055) 0.5px, transparent 0.5px);
+  background-size: 3px 3px;
+  z-index: 0;
+}
+
+a { color: inherit; }
+
+button {
+  font: inherit;
+  color: inherit;
+  border: none;
+  background: none;
+  cursor: pointer;
+}
+
+input {
+  font: inherit;
+  color: inherit;
+}
+
+::selection { background: var(--amber-wash); }
+
+h1, h2, h3 { margin: 0; font-weight: 500; }
+
+/* ---------- shared bits ---------- */
+
+.frost {
+  background: var(--frost);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(120%);
+  backdrop-filter: blur(var(--blur)) saturate(120%);
+  border: 1px solid var(--frost-line);
+  box-shadow: var(--frost-shadow);
+}
+
+.btn {
+  display: inline-flex;
+  align-items: center;
+  gap: 8px;
+  height: 40px;
+  padding: 0 18px;
+  border-radius: var(--r-pill);
+  border: 1px solid var(--line-strong);
+  background: var(--paper);
+  color: var(--ink);
+  font-weight: 500;
+  letter-spacing: -0.01em;
+  transition: transform var(--t-fast) var(--ease), box-shadow var(--t) var(--ease),
+    background var(--t) var(--ease), border-color var(--t) var(--ease);
+}
+
+.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -12px rgba(25,24,22,0.6); }
+.btn:active { transform: translateY(0) scale(0.985); }
+.btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+
+.btn-primary {
+  background: var(--amber);
+  border-color: var(--amber);
+  color: #fff9f2;
+}
+.btn-primary:hover { background: var(--amber-hot); border-color: var(--amber-hot); }
+
+.btn-quiet { background: transparent; border-color: transparent; }
+.btn-quiet:hover { background: var(--amber-wash); }
+
+.rule { height: 1px; background: var(--line); border: 0; }
+
+.muted { color: var(--ink-mute); }
+.mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
+.serif { font-family: var(--font-display); }
+
+@media (prefers-reduced-motion: reduce) {
+  *, *::before, *::after {
+    animation-duration: 0.001ms !important;
+    transition-duration: 0.001ms !important;
+  }
+}
