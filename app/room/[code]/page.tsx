@@ -172,6 +172,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [sheetUp, setSheetUp] = useState(false);
   const [dragY, setDragY] = useState(0);
   const dragRef = useRef({ startY: 0, active: false, dy: 0 });
+  const stripRef = useRef<HTMLDivElement | null>(null);
 
   useEffect(() => {
     const t = setInterval(() => setSeconds((v) => v + 1), 1000);
@@ -498,6 +499,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               </div>
               {others.length > 0 && (
                 <div
+                  ref={stripRef}
                   className={`${s.strip} ${allTiles ? s.stripAll : ""} ${dockSelf ? s.stripWithDock : ""}`}
                   style={{
                     ["--stripCols" as string]: String(Math.min(others.length, 4)),
@@ -522,19 +524,34 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                     </div>
                   ))}
                   {needsMoreTile && (
-                    <button className={`${s.stripCell} ${s.moreTile}`} onClick={() => setAllTiles(true)}>
+                    <button
+                      className={`${s.stripCell} ${s.moreTile}`}
+                      onClick={() => {
+                        setAllTiles(true);
+                        requestAnimationFrame(() => {
+                          if (stripRef.current) stripRef.current.scrollTop = 0;
+                        });
+                      }}
+                    >
                       <span className={s.moreCount}>+{hiddenCount}</span>
                       <span className={s.moreLabel}>more</span>
-                    </button>
-                  )}
-                  {allTiles && (
-                    <button className={`${s.stripCell} ${s.moreTile}`} onClick={() => setAllTiles(false)}>
-                      <span className={s.moreLabel}>show less</span>
                     </button>
                   )}
                 </div>
               )}
             </div>
+            {allTiles && (
+              <button
+                className={s.showLess}
+                onClick={() => {
+                  setAllTiles(false);
+                  if (stripRef.current) stripRef.current.scrollTop = 0;
+                }}
+              >
+                <Chevron className={s.showLessIcon} />
+                show less
+              </button>
+            )}
           </div>
         </div>
 

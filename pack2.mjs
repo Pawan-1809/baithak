@@ -44,15 +44,30 @@ console.log('AT-7', JSON.stringify(await audit()));
 await phone.screenshot({ path: '/downloads/baithak-pack-7.png' });
 await phone.evaluate(() => document.querySelector('[class*="moreTile"]')?.click());
 await phone.waitForTimeout(700);
-const expanded = await phone.evaluate(() => ({
-  cells: document.querySelectorAll('[class*="stripCell"]').length,
-  showLess: !!document.querySelector('[class*="moreTile"]')?.textContent?.includes('show less'),
-  scrollable: (() => { const s = document.querySelector('[class*="strip"]'); return s.scrollHeight > s.clientHeight; })(),
-}));
+const expanded = await phone.evaluate(() => {
+  const s = document.querySelector('[class*="strip"]');
+  const cells = [...document.querySelectorAll('[class*="stripCell"]')];
+  const sb = s.getBoundingClientRect();
+  const pill = document.querySelector('[class*="showLess"]');
+  const pb = pill?.getBoundingClientRect();
+  return {
+    cells: cells.length,
+    scrollTop: s.scrollTop,
+    showLess: !!pill,
+    showLessOnScreen: pb ? (pb.top >= 0 && pb.bottom <= window.innerHeight && pb.right <= window.innerWidth) : null,
+    wholeRowsOnly: cells.every((c) => { const r = c.getBoundingClientRect(); return r.bottom <= sb.top + 1 || r.top >= sb.bottom - 1 || r.bottom <= sb.bottom + 1; }),
+    scrollable: s.scrollHeight > s.clientHeight,
+  };
+});
 console.log('EXPANDED', JSON.stringify(expanded));
 await phone.screenshot({ path: '/downloads/baithak-pack-7-all.png' });
-await phone.evaluate(() => document.querySelector('[class*="moreTile"]')?.click());
-await phone.waitForTimeout(500);
+await phone.evaluate(() => document.querySelector('[class*="showLess"]')?.click());
+await phone.waitForTimeout(600);
+console.log('AFTER-SHOW-LESS', JSON.stringify(await phone.evaluate(() => ({
+  cells: document.querySelectorAll('[class*="stripCell"]').length,
+  pill: !!document.querySelector('[class*="showLess"]'),
+  stripH: Math.round(document.querySelector('[class*="strip"]').getBoundingClientRect().height),
+}))));
 await pages[4].close(); await pages[5].close();
 await phone.waitForTimeout(2500);
 console.log('AT-5', JSON.stringify(await audit()));
