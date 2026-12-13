@@ -1,70 +1,105 @@
 "use client";
 
-import { use, useEffect, useMemo, useState } from "react";
+import { useRouter } from "next/navigation";
+import { use, useEffect, useMemo, useRef, useState } from "react";
 import s from "../room.module.css";
+import Whiteboard from "@/components/Whiteboard";
 import {
   Board, Cam, CamOff, Chat, Copy, Leave, Mic, MicOff, Screen, Send, Sparkle, Dot,
 } from "@/components/icons";
-
-/* Preview state until the call transport lands. Nothing here is networked yet. */
-type Participant = {
-  id: string;
-  name: string;
-  micOn: boolean;
-  camOn: boolean;
-  speaking: boolean;
-  isSelf?: boolean;
-};
-
-const preview: Participant[] = [
-  { id: "p1", name: "Aarush", micOn: true, camOn: true, speaking: true, isSelf: true },
-  { id: "p2", name: "Ankit Raj", micOn: true, camOn: true, speaking: false },
-  { id: "p3", name: "Mahima", micOn: false, camOn: true, speaking: false },
-  { id: "p4", name: "Sahil", micOn: true, camOn: false, speaking: false },
-];
-
-const previewChat = [
-  { id: "c1", who: "Ankit Raj", at: "14:02", text: "board pe design wala part dekh lo, right side" },
-  { id: "c2", who: "Mahima", at: "14:03", text: "haan dekh rahi hoon, ek min" },
-  { id: "c3", who: "Aarush", at: "14:04", text: "main deadline wala box bana raha hoon" },
-];
-
-const previewTranscript = [
-  { id: "t1", at: "14:01", who: "Aarush", text: "Chalo shuru karein. Aaj ka agenda teen cheez hai." },
-  { id: "t2", at: "14:02", who: "Ankit Raj", text: "Pehla whiteboard ka sync, phir deployment, phir timeline." },
-  { id: "t3", at: "14:03", who: "Mahima", text: "Deployment ke liye Vercel free tier kaafi hai." },
-];
+import { useCall, type Participant } from "@/lib/use-call";
 
 function initials(name: string) {
   return name.split(/\s+/).map((w) => w[0]).slice(0, 2).join("").toUpperCase();
 }
 
-function Tile({ p }: { p: Participant }) {
+function clockOf(ts: number) {
+  return new Date(ts).toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+}
+
+function Video({ stream, muted }: { stream?: MediaStream | null; muted?: boolean }) {
+  const ref = useRef<HTMLVideoElement | null>(null);
+  useEffect(() => {
+    if (ref.current && stream) ref.current.srcObject = stream;
+  }, [stream]);
+  return <video ref={ref} autoPlay playsInline muted={muted} className={s.tileVideo} />;
+}
+
+function Tile({ p, stream, screen }: { p: Participant; stream?: MediaStream; screen?: MediaStream }) {
+  const showing = p.screenOn && screen ? screen : stream;
   return (
-    <div className={`${s.tile} ${p.speaking ? s.speaking : ""}`}>
+    <div className={`${s.tile} ${p.isSelf ? s.tileSelf : ""}`}>
       <div className={s.tileUnder}>
         <span className={s.initials}>{initials(p.name)}</span>
       </div>
-      <video autoPlay muted playsInline className={s.tileVideo} />
-      {!p.camOn && (
-        <span className={s.tileOffNote}>
-          <CamOff size={12} /> camera off
-        </span>
-      )}
+      {showing && <Video stream={showing} muted={p.isSelf} />}
       <span className={`${s.chip} ${p.micOn ? "" : s.chipMuted}`}>
         {p.micOn ? <Mic size={12} /> : <MicOff size={12} />}
         {p.name}
         {p.isSelf ? " (you)" : ""}
+        {p.screenOn ? " · presenting" : ""}
       </span>
+      {!showing && !p.camOn && (
+        <span className={s.tileOffNote}>
+          <CamOff size={12} /> camera off
+        </span>
+      )}
     </div>
   );
 }
 
 export default function RoomPage({ params }: { params: Promise<{ code: string }> }) {
   const { code } = use(params);
+  const router = useRouter();
+  const [name, setName] = useState("");
+  const [nameDraft, setNameDraft] = useState("");
+
+  useEffect(() => {
+    const fromQuery = new URLSearchParams(window.location.search).get("name");
+    const stored = localStorage.getItem("baithak:name");
+    const resolved = (fromQuery || stored || "").trim();
+    if (resolved) {
+      localStorage.setItem("baithak:name", resolved);
+      setName(resolved);
+    }
+  }, []);
+
+  if (!name) {
+    const walk = () => {
+      if (!nameDraft.trim()) return;
+      localStorage.setItem("baithak:name", nameDraft.trim());
+      setName(nameDraft.trim());
+    };
+    return (
+      <div className={s.gate}>
+        <div className={`${s.gateCard} glass`}>
+          <span className={s.gateBrand}>Baithak</span>
+          <h1 className={s.gateTitle}>Join {code}</h1>
+          <p className={s.gateNote}>
+            Your camera and mic start on. You can turn both off inside the room.
+          </p>
+          <input
+            className={s.gateInput}
+            value={nameDraft}
+            onChange={(e) => setNameDraft(e.target.value)}
+            onKeyDown={(e) => e.key === "Enter" && walk()}
+            placeholder="Your name"
+            autoFocus
+          />
+          <button className="btn btn-primary" onClick={walk}>
+            Walk in
+          </button>
+        </div>
+      </div>
+    );
+  }
+
+  return <Room code={code} name={name} onLeave={() => router.push("/")} />;
+}
+
+function Room({ code, name, onLeave }: { code: string; name: string; onLeave: () => void }) {
+  const call = useCall(code, name);
   const [tab, setTab] = useState<"chat" | "transcript" | "minutes">("chat");
-  const [mic, setMic] = useState(true);
-  const [cam, setCam] = useState(true);
   const [board, setBoard] = useState(false);
   const [copied, setCopied] = useState(false);
   const [draft, setDraft] = useState("");
@@ -78,7 +113,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   useEffect(() => {
     if (!toast) return;
-    const t = setTimeout(() => setToast(null), 2400);
+    const t = setTimeout(() => setToast(null), 2600);
     return () => clearTimeout(t);
   }, [toast]);
 
@@ -88,15 +123,18 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
     return `${m}:${sec}`;
   }, [seconds]);
 
-  const cols = preview.length <= 1 ? 1 : preview.length <= 4 ? 2 : 3;
+  const people: Participant[] = call.participants.length
+    ? call.participants
+    : [{ id: call.peerId, name, camOn: call.camOn, micOn: call.micOn, screenOn: call.screenOn, isSelf: true }];
+  const cols = people.length <= 1 ? 1 : people.length <= 4 ? 2 : people.length <= 9 ? 3 : 4;
 
-  async function copyCode() {
+  async function copyLink() {
     try {
-      await navigator.clipboard.writeText(code);
+      await navigator.clipboard.writeText(window.location.href);
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      setToast("Copy failed, code is " + code);
+      setToast("Copy failed, the room code is " + code);
     }
   }
 
@@ -106,18 +144,15 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         <span className={s.wordmark}>Baithak</span>
         <span className={s.slash}>/</span>
         <span className={s.roomName}>{code}</span>
-        <button
-          className={`${s.code} ${copied ? s.codeCopied : ""}`}
-          onClick={copyCode}
-          aria-label="Copy room link"
-        >
+        <button className={`${s.code} ${copied ? s.codeCopied : ""}`} onClick={copyLink}>
           <Copy size={13} />
           {copied ? "copied" : "invite"}
         </button>
         <div className={s.topRight}>
+          {call.transcribing && <span className={s.who}>listening</span>}
           <span className={s.who}>
             <span className={s.live} />
-            {preview.length} in the room
+            {people.length} in the room
           </span>
           <span className={`${s.timer} mono`}>{clock}</span>
         </div>
@@ -127,14 +162,28 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
         <div className={s.stage}>
           <div className={s.frame}>
             <div className={s.grid} style={{ ["--cols" as string]: cols }}>
-              {preview.map((p) => (
-                <Tile key={p.id} p={p} />
+              {people.map((p) => (
+                <Tile
+                  key={p.id}
+                  p={p}
+                  stream={p.isSelf ? call.localStream ?? undefined : call.streams[p.id]?.cam}
+                  screen={p.isSelf ? undefined : call.streams[p.id]?.screen}
+                />
               ))}
             </div>
           </div>
+          {board && call.room.current && (
+            <Whiteboard
+              room={call.room.current}
+              peerId={call.peerId}
+              name={name}
+              code={code}
+              onClose={() => setBoard(false)}
+            />
+          )}
         </div>
 
-        <aside className={`${s.rail} frost`}>
+        <aside className={`${s.rail} glass`}>
           <div className={s.railHead}>
             <button className={`${s.tab} ${tab === "chat" ? s.tabOn : ""}`} onClick={() => setTab("chat")}>
               <Chat size={14} /> Chat
@@ -155,36 +204,89 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
           <div className={s.railBody}>
             {tab === "chat" &&
-              previewChat.map((m) => (
-                <div className={s.msg} key={m.id}>
-                  <span className={s.avatar}>{initials(m.who)}</span>
-                  <div className={s.msgBody}>
-                    <span className={s.msgWho}>
-                      <b>{m.who}</b>
-                      <span className="mono">{m.at}</span>
-                    </span>
-                    <span className={s.msgText}>{m.text}</span>
+              (call.chat.length === 0 ? (
+                <p className={s.empty}>
+                  Nothing here yet. Messages land for everyone in the room, including people who join later.
+                </p>
+              ) : (
+                call.chat.map((m) => (
+                  <div className={s.msg} key={m.id}>
+                    <span className={s.avatar}>{initials(m.who)}</span>
+                    <div className={s.msgBody}>
+                      <span className={s.msgWho}>
+                        <b>{m.who}</b>
+                        <span className="mono">{clockOf(m.at)}</span>
+                      </span>
+                      <span className={s.msgText}>{m.text}</span>
+                    </div>
                   </div>
-                </div>
+                ))
               ))}
 
             {tab === "transcript" &&
-              previewTranscript.map((l) => (
-                <div className={s.line} key={l.id}>
-                  <span className={s.lineAt}>{l.at}</span>
-                  <span>
-                    <span className={s.lineWho}>{l.who}</span>
-                    <div className={s.lineText}>{l.text}</div>
-                  </span>
-                </div>
+              (call.transcript.length === 0 ? (
+                <p className={s.empty}>
+                  The transcript starts on its own once someone speaks. It runs in short slices from each
+                  microphone, so it keeps working when you are the only one talking.
+                </p>
+              ) : (
+                call.transcript.map((l) => (
+                  <div className={s.line} key={l.id}>
+                    <span className={s.lineAt}>{clockOf(l.at)}</span>
+                    <span>
+                      <span className={s.lineWho}>{l.who}</span>
+                      <div className={s.lineText}>{l.text}</div>
+                    </span>
+                  </div>
+                ))
               ))}
 
-            {tab === "minutes" && (
-              <p className={s.empty}>
-                Minutes build themselves as people talk. Nothing to show yet, the call has only
-                just started.
-              </p>
-            )}
+            {tab === "minutes" &&
+              (call.minutes ? (
+                <div className={s.minutes}>
+                  <h3 className={s.minutesTitle}>Summary</h3>
+                  <p className={s.minutesText}>{call.minutes.summary}</p>
+                  {call.minutes.keyPoints.length > 0 && (
+                    <>
+                      <h3 className={s.minutesTitle}>Key points</h3>
+                      <ul className={s.list}>
+                        {call.minutes.keyPoints.map((k, i) => (
+                          <li key={i}>{k}</li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {call.minutes.actionItems.length > 0 && (
+                    <>
+                      <h3 className={s.minutesTitle}>Action items</h3>
+                      <ul className={s.list}>
+                        {call.minutes.actionItems.map((a, i) => (
+                          <li key={i}>
+                            <b>{a.owner}</b> {a.task}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                  {call.minutes.dates.length > 0 && (
+                    <>
+                      <h3 className={s.minutesTitle}>Dates</h3>
+                      <ul className={s.list}>
+                        {call.minutes.dates.map((d, i) => (
+                          <li key={i}>
+                            <b>{d.when}</b> {d.what}
+                          </li>
+                        ))}
+                      </ul>
+                    </>
+                  )}
+                </div>
+              ) : (
+                <p className={s.empty}>
+                  Minutes appear once there is something to summarise. Nothing to press: they refresh as the
+                  call goes on and again when it ends.
+                </p>
+              ))}
           </div>
 
           {tab === "chat" && (
@@ -195,12 +297,20 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
                 placeholder="Message everyone"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && draft.trim()) {
+                    call.sendChat(draft);
                     setDraft("");
-                    setToast("Chat connects with the room transport");
                   }
                 }}
               />
-              <button className={s.send} aria-label="Send">
+              <button
+                className={s.send}
+                aria-label="Send"
+                onClick={() => {
+                  if (!draft.trim()) return;
+                  call.sendChat(draft);
+                  setDraft("");
+                }}
+              >
                 <Send size={16} />
               </button>
             </div>
@@ -211,24 +321,28 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
       <div className={s.controls}>
         <div className={s.bar}>
           <button
-            className={`${s.ctl} ${mic ? "" : s.ctlOff}`}
-            onClick={() => setMic((v) => !v)}
-            aria-label={mic ? "Mute" : "Unmute"}
+            className={`${s.ctl} ${call.micOn ? "" : s.ctlOff}`}
+            onClick={call.toggleMic}
+            aria-label={call.micOn ? "Mute" : "Unmute"}
           >
-            {mic ? <Mic /> : <MicOff />}
-            <span className={s.tip}>{mic ? "Mute" : "Unmute"}</span>
+            {call.micOn ? <Mic /> : <MicOff />}
+            <span className={s.tip}>{call.micOn ? "Mute" : "Unmute"}</span>
           </button>
           <button
-            className={`${s.ctl} ${cam ? "" : s.ctlOff}`}
-            onClick={() => setCam((v) => !v)}
-            aria-label={cam ? "Camera off" : "Camera on"}
+            className={`${s.ctl} ${call.camOn ? "" : s.ctlOff}`}
+            onClick={call.toggleCam}
+            aria-label={call.camOn ? "Camera off" : "Camera on"}
           >
-            {cam ? <Cam /> : <CamOff />}
-            <span className={s.tip}>{cam ? "Camera off" : "Camera on"}</span>
+            {call.camOn ? <Cam /> : <CamOff />}
+            <span className={s.tip}>{call.camOn ? "Camera off" : "Camera on"}</span>
           </button>
-          <button className={s.ctl} aria-label="Share screen">
+          <button
+            className={`${s.ctl} ${call.screenOn ? s.ctlOn : ""}`}
+            onClick={call.toggleScreen}
+            aria-label="Share screen"
+          >
             <Screen />
-            <span className={s.tip}>Share screen</span>
+            <span className={s.tip}>{call.screenOn ? "Stop sharing" : "Share screen"}</span>
           </button>
           <span className={s.sep} />
           <button
@@ -243,21 +357,27 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             <Chat />
             <span className={s.tip}>Chat</span>
           </button>
-          <button className={s.ctl} aria-label="Minutes" onClick={() => setTab("minutes")}>
+          <button
+            className={s.ctl}
+            aria-label="Minutes"
+            onClick={() => {
+              setTab("minutes");
+              void call.writeMinutesNow();
+            }}
+          >
             <Sparkle />
             <span className={s.tip}>Minutes</span>
           </button>
           <span className={s.sep} />
-          <button className={`${s.ctl} ${s.leave}`} aria-label="Leave">
+          <button className={`${s.ctl} ${s.leave}`} aria-label="Leave" onClick={onLeave}>
             <Leave />
             <span className={s.tip}>Leave</span>
           </button>
         </div>
       </div>
 
-      <div className={s.toasts}>
-        {toast && <div className={s.toast}>{toast}</div>}
-      </div>
+      {call.error && <div className={s.errorBar}>{call.error}</div>}
+      <div className={s.toasts}>{toast && <div className={s.toast}>{toast}</div>}</div>
     </div>
   );
 }

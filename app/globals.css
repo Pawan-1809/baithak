@@ -1,23 +1,36 @@
 /* Baithak design tokens. One file to change the whole palette. */
 :root {
-  --bone: #f4efe6;
-  --paper: #fbf8f2;
-  --ink: #191816;
-  --ink-soft: #45413c;
-  --ink-mute: #7d766d;
-  --line: rgba(25, 24, 22, 0.13);
-  --line-strong: rgba(25, 24, 22, 0.22);
-  --amber: #b45309;
-  --amber-hot: #c2410c;
-  --amber-wash: rgba(180, 83, 9, 0.09);
-  --stage: #131211;
-  --stage-edge: #201e1b;
-  --danger: #a13d2d;
+  /* surfaces */
+  --base: #0e0d0c;
+  --base-2: #131211;
+  --surface: #1a1817;
+  --surface-lift: #221f1d;
+  --stage: #0a0a09;
+  --stage-edge: rgba(255, 255, 255, 0.07);
 
-  --frost: rgba(251, 248, 242, 0.72);
-  --frost-line: rgba(25, 24, 22, 0.10);
-  --frost-shadow: 0 1px 2px rgba(25, 24, 22, 0.06), 0 10px 30px -18px rgba(25, 24, 22, 0.35);
-  --blur: 10px;
+  /* text */
+  --ink: #f3eee6;
+  --ink-soft: #c6beb2;
+  --ink-mute: #8b8276;
+
+  /* lines */
+  --line: rgba(243, 238, 230, 0.09);
+  --line-strong: rgba(243, 238, 230, 0.16);
+
+  /* accent */
+  --amber: #e0913f;
+  --amber-hot: #f0a35c;
+  --amber-deep: #b45309;
+  --amber-wash: rgba(224, 145, 63, 0.12);
+  --danger: #c9563f;
+
+  /* glass */
+  --glass: rgba(26, 24, 22, 0.58);
+  --glass-strong: rgba(26, 24, 22, 0.78);
+  --glass-line: rgba(255, 255, 255, 0.09);
+  --glass-top: rgba(255, 255, 255, 0.06);
+  --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 18px 44px -22px rgba(0, 0, 0, 0.85);
+  --blur: 12px;
 
   --r-sm: 8px;
   --r-md: 12px;
@@ -41,7 +54,7 @@ html, body {
   margin: 0;
   padding: 0;
   height: 100%;
-  background: var(--bone);
+  background: var(--base);
   color: var(--ink);
   font-family: var(--font-ui);
   font-size: 15px;
@@ -51,13 +64,12 @@ html, body {
 }
 
 body::before {
-  /* a very light paper grain, no gradients */
   content: "";
   position: fixed;
   inset: 0;
   pointer-events: none;
-  opacity: 0.35;
-  background-image: radial-gradient(rgba(25, 24, 22, 0.055) 0.5px, transparent 0.5px);
+  opacity: 0.5;
+  background-image: radial-gradient(rgba(243, 238, 230, 0.045) 0.5px, transparent 0.5px);
   background-size: 3px 3px;
   z-index: 0;
 }
@@ -81,48 +93,49 @@ input {
 
 h1, h2, h3 { margin: 0; font-weight: 500; }
 
-/* ---------- shared bits ---------- */
+/* ---------- glass ---------- */
 
-.frost {
-  background: var(--frost);
-  -webkit-backdrop-filter: blur(var(--blur)) saturate(120%);
-  backdrop-filter: blur(var(--blur)) saturate(120%);
-  border: 1px solid var(--frost-line);
-  box-shadow: var(--frost-shadow);
+.glass {
+  background: var(--glass);
+  -webkit-backdrop-filter: blur(var(--blur)) saturate(140%);
+  backdrop-filter: blur(var(--blur)) saturate(140%);
+  border: 1px solid var(--glass-line);
+  box-shadow: inset 0 1px 0 var(--glass-top), var(--glass-shadow);
 }
+
+/* ---------- buttons ---------- */
 
 .btn {
   display: inline-flex;
   align-items: center;
+  justify-content: center;
   gap: 8px;
   height: 40px;
   padding: 0 18px;
   border-radius: var(--r-pill);
   border: 1px solid var(--line-strong);
-  background: var(--paper);
+  background: var(--surface-lift);
   color: var(--ink);
   font-weight: 500;
   letter-spacing: -0.01em;
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t) var(--ease),
     background var(--t) var(--ease), border-color var(--t) var(--ease);
 }
-
-.btn:hover { transform: translateY(-1px); box-shadow: 0 6px 16px -12px rgba(25,24,22,0.6); }
+.btn:hover { transform: translateY(-1px); border-color: rgba(243, 238, 230, 0.24); }
 .btn:active { transform: translateY(0) scale(0.985); }
 .btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
 
 .btn-primary {
-  background: var(--amber);
-  border-color: var(--amber);
-  color: #fff9f2;
+  background: var(--amber-deep);
+  border-color: rgba(240, 163, 92, 0.4);
+  color: #fff6ec;
 }
-.btn-primary:hover { background: var(--amber-hot); border-color: var(--amber-hot); }
+.btn-primary:hover { background: #c65d10; }
 
 .btn-quiet { background: transparent; border-color: transparent; }
 .btn-quiet:hover { background: var(--amber-wash); }
 
 .rule { height: 1px; background: var(--line); border: 0; }
-
 .muted { color: var(--ink-mute); }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .serif { font-family: var(--font-display); }
