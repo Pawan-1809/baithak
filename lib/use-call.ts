@@ -173,17 +173,20 @@ export function useCall(code: string, name: string) {
       subChainRef.current = subChainRef.current
         .then(async () => {
           const { pc, sessionId } = await ensureReceiver();
-          const added = await subscribeOn(
+          await subscribeOn(
             sessionId,
             pc,
             wanted.map((w) => ({ sessionId: w.sessionId, trackName: w.trackName })),
+            (added) => {
+              for (const a of added) {
+                const match = wanted.find((w) => w.trackName === a.trackName);
+                if (match) midMapRef.current.set(a.mid, { peerId: match.peerId, kind: match.kind });
+              }
+            },
           );
-          for (const a of added) {
-            const match = wanted.find((w) => w.trackName === a.trackName);
-            if (match) midMapRef.current.set(a.mid, { peerId: match.peerId, kind: match.kind });
-          }
         })
         .catch((err) => {
+          for (const w of wanted) subscribedRef.current.delete(`${w.peerId}/${w.trackName === "camera" ? "camera" : w.trackName === "screen" ? "screen" : "mic"}/${w.sessionId}`);
           setError(err instanceof Error ? err.message : "Could not connect to the room media.");
         });
     },

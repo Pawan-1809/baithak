@@ -88,6 +88,7 @@ export async function subscribeOn(
   sessionId: string,
   pc: RTCPeerConnection,
   specs: SubscribeSpec[],
+  onTracks?: (added: SubscribeResult[]) => void,
 ): Promise<SubscribeResult[]> {
   const res = await api<{
     sessionDescription?: RTCSessionDescriptionInit;
@@ -100,6 +101,10 @@ export async function subscribeOn(
   for (const t of res.tracks ?? []) {
     if (t.mid && t.trackName) added.push({ mid: t.mid, trackName: t.trackName });
   }
+
+  // The track event fires while the remote description is applied, so the
+  // caller has to know which mid belongs to which publication first.
+  onTracks?.(added);
 
   if (res.sessionDescription) {
     await pc.setRemoteDescription(res.sessionDescription);

@@ -8,3 +8,7 @@ next-env.d.ts
 .DS_Store
 shot.mjs
 shot.mjs
+.vercel
+live-test.mjs
+debug-sfu.mjs
+board-test.mjs

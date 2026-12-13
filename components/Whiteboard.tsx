@@ -127,13 +127,19 @@ export default function Whiteboard({
         <Excalidraw
           excalidrawAPI={(api) => {
             apiRef.current = api as unknown as { updateScene: (s: { elements: Element[] }) => void };
+            // the splash is on by default in an empty scene; a shared board is never a fresh file
+            api.updateScene({ appState: { showWelcomeScreen: false } as never });
             setReady(true);
           }}
-          initialData={{ elements: [...room.board.values()] as never[], appState: { viewBackgroundColor: "#141312" } }}
+          initialData={{
+            elements: [...room.board.values()] as never[],
+            appState: { viewBackgroundColor: "#141312", showWelcomeScreen: false },
+            scrollToContent: true,
+          }}
           onChange={(elements) => onChange(elements as unknown as Element[])}
           onPointerUpdate={onPointerUpdate}
           theme="dark"
-          UIOptions={{ canvasActions: { loadScene: false, saveToActiveFile: false } }}
+          UIOptions={{ welcomeScreen: false, canvasActions: { loadScene: false, saveToActiveFile: false } }}
         />
       </div>
     </div>
