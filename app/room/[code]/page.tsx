@@ -67,29 +67,54 @@ function Tile({
   stream,
   screen,
   compact,
+  selected,
+  pinned,
+  onSelect,
+  onPin,
+  onFullscreen,
 }: {
   p: Participant;
   stream?: MediaStream;
   screen?: MediaStream;
   compact?: boolean;
+  selected?: boolean;
+  pinned?: boolean;
+  onSelect?: () => void;
+  onPin?: () => void;
+  onFullscreen?: () => void;
 }) {
   const showing = p.screenOn && screen ? screen : stream;
   return (
-    <div className={`${s.tile} ${p.isSelf ? s.tileSelf : ""}`}>
+    <div
+      className={`${s.tile} ${p.isSelf ? s.tileSelf : ""} ${selected ? s.tileSelected : ""}`}
+      data-tile={p.id}
+      onClick={onSelect}
+    >
       <div className={s.tileUnder}>
         <span className={s.initials}>{initials(p.name)}</span>
       </div>
-      {showing && <Video stream={showing} muted={p.isSelf} mirror={p.isSelf} />}
+      {showing && <Video stream={showing} muted={p.isSelf} mirror={p.isSelf && !p.screenOn} />}
       <span className={`${s.chip} ${p.micOn ? "" : s.chipMuted}`}>
         {p.micOn ? <Mic size={12} /> : <MicOff size={12} />}
-        {compact ? p.name.split(" ")[0] : p.name}
-        {!compact && p.isSelf ? " (you)" : ""}
+        {p.isSelf ? "You" : p.name}
         {!compact && p.screenOn ? " · presenting" : ""}
       </span>
       {!showing && !p.camOn && (
         <span className={s.tileOffNote}>
           <CamOff size={12} /> camera off
         </span>
+      )}
+      {selected && (
+        <div className={s.tileMenu} onClick={(e) => e.stopPropagation()}>
+          <button className={s.tileBtn} onClick={onPin} aria-label={pinned ? "Unpin" : "Pin"}>
+            <Pin size={16} />
+            <span>{pinned ? "Unpin" : "Pin"}</span>
+          </button>
+          <button className={s.tileBtn} onClick={onFullscreen} aria-label="Full screen">
+            <Expand size={16} />
+            <span>Full screen</span>
+          </button>
+        </div>
       )}
     </div>
   );
@@ -160,6 +185,10 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const [toolsOpen, setToolsOpen] = useState(false);
   const [allTiles, setAllTiles] = useState(false);
   const [selfRestored, setSelfRestored] = useState(false);
+  const [pinnedId, setPinnedId] = useState<string | null>(null);
+  const [selectedId, setSelectedId] = useState<string | null>(null);
+  const [fit, setFit] = useState({ w: 0, h: 0 });
+  const fitRef = useRef<HTMLDivElement | null>(null);
   const [narrow, setNarrow] = useState(false);
   useEffect(() => {
     const mq = window.matchMedia("(max-width: 900px)");
@@ -169,6 +198,9 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     return () => mq.removeEventListener("change", sync);
   }, []);
   const spotRef = useRef({ id: "", at: 0 });
+  useEffect(() => {
+    if (window.matchMedia("(min-width: 901px)").matches) setSheet((v) => v ?? "chat");
+  }, []);
   const [sheetUp, setSheetUp] = useState(false);
   const [dragY, setDragY] = useState(0);
   const dragRef = useRef({ startY: 0, active: false, dy: 0 });
@@ -215,60 +247,14 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   const people: Participant[] = call.participants.length
     ? call.participants
     : [{ id: call.peerId, name, camOn: call.camOn, micOn: call.micOn, screenOn: call.screenOn, isSelf: true }];
-  // Who gets the big tile: a screen share always wins, then whoever is loudest.
-  // The speaker is held for a moment so the spotlight does not flicker between
-  // two people breathing at the same level.
-  // Your own face is never the big one while someone else is in the room:
-  // the spotlight follows the loudest other person, then whoever spoke last,
-  // then just the first other person. Only a screen share outranks that, and
-  // your own share counts, because then the thing to look at is the screen.
-  const remotes = people.filter((p) => !p.isSelf);
-  let loudest: Participant | null = null;
-  let top = 0.015;
-  for (const p of remotes) {
-    const l = call.levels[p.id] ?? 0;
-    if (l > top) {
-      top = l;
-      loudest = p;
-    }
-  }
-  const now = Date.now();
-  const current = remotes.find((p) => p.id === spotRef.current.id);
-  const currentLevel = current ? call.levels[current.id] ?? 0 : 0;
-  // switch only when someone is clearly louder than whoever holds the
-  // spotlight, otherwise two similar voices make the whole grid jump
-  const clearlyLouder = !!loudest && loudest.id !== spotRef.current.id && top > currentLevel * 1.4 + 0.004;
-  if (clearlyLouder && now - spotRef.current.at > 2000) {
-    spotRef.current = { id: loudest!.id, at: now };
-  } else if (loudest && loudest.id === spotRef.current.id) {
-    spotRef.current.at = now;
-  }
-  const held = remotes.find((p) => p.id === spotRef.current.id) ?? remotes[0];
+  // Google Meet's shape, not ours: one grid of equal tiles, every tile the same
+  // size, 16:9, centred with the leftover space as margin. Clicking a tile can
+  // pin it (it becomes the stage, everyone else drops into a strip) or take it
+  // fullscreen. A screen share pins itself until someone pins something else.
+  const pinnedPerson = pinnedId ? people.find((p) => p.id === pinnedId) ?? null : null;
   const sharer = people.find((p) => p.screenOn);
-  const spotlight = sharer ?? held ?? people[0];
-
-  // In a room of five or more, your own tile docks to a small floating view
-  // instead of taking a grid slot: you know what you look like, and the room
-  // needs the space. Tap it to put it back, tap it there to dock it again.
-  const selfP = people.find((p) => p.isSelf);
-  const dockable = people.length > 4;
-  const dockSelf = dockable && !selfRestored && !!selfP && selfP.id !== spotlight.id;
-  const remotesNotSpot = people.filter((p) => !p.isSelf && p.id !== spotlight.id);
-  const selfInStrip = dockable && selfRestored && !!selfP && selfP.id !== spotlight.id;
-  // The strip packs: every cell is a person or the more-tile, never a blank
-  // placeholder. A short last row is just space, not an empty tile.
-  const cols = narrow ? 2 : 4;
-  const CAP = 4;
-  const slotsForRemotes = CAP - (selfInStrip ? 1 : 0);
-  const needsMoreTile = !allTiles && remotesNotSpot.length > slotsForRemotes;
-  const shownRemotes = allTiles
-    ? remotesNotSpot
-    : remotesNotSpot.slice(0, Math.max(1, slotsForRemotes - (needsMoreTile ? 1 : 0)));
-  const hiddenCount = remotesNotSpot.length - shownRemotes.length;
-  // self keeps its own cell at the end of the strip at all times: docking only
-  // changes where that cell sits, so its video element is never torn down
-  const stripCells = selfP && selfP.id !== spotlight.id ? [...shownRemotes, selfP] : shownRemotes;
-  const others = stripCells;
+  const pinnedP = pinnedPerson ?? sharer ?? null;
+  const gridPeople = pinnedP ? people.filter((p) => p.id !== pinnedP.id) : people;
 
   function enterFullscreen() {
     const el = document.documentElement;
@@ -335,6 +321,30 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     dragRef.current.active = false;
     if (dy > 90) closeSheet();
     else setDragY(0);
+  }
+
+  // measure the stage so tiles can be sized to fit exactly, no scrollbars
+  useEffect(() => {
+    const el = fitRef.current;
+    if (!el) return;
+    const measure = () => {
+      const r = el.getBoundingClientRect();
+      setFit({ w: Math.round(r.width), h: Math.round(r.height) });
+    };
+    measure();
+    const ro = new ResizeObserver(measure);
+    ro.observe(el);
+    return () => ro.disconnect();
+  }, []);
+
+  async function toggleFullscreen(id: string) {
+    const el = document.querySelector<HTMLElement>(`[data-tile="${id}"]`);
+    try {
+      if (document.fullscreenElement) await document.exitFullscreen();
+      else await el?.requestFullscreen();
+    } catch {
+      /* some browsers refuse without a direct gesture */
+    }
   }
 
   function flipTheme() {
@@ -485,73 +495,108 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
       <div className={s.body}>
         <div className={s.stage}>
           <div className={s.frame}>
-            <div className={`${s.stageGrid} ${others.length ? "" : s.stageGridAlone}`}>
-              <div className={`${s.spot} ${spotlight.screenOn ? s.spotScreen : ""}`}>
-                <Tile
-                  p={spotlight}
-                  stream={
-                    spotlight.isSelf
-                      ? (call.previewStream ?? call.localStream) ?? undefined
-                      : call.streams[spotlight.id]?.cam
-                  }
-                  screen={spotlight.isSelf ? undefined : call.streams[spotlight.id]?.screen}
-                />
-              </div>
-              {others.length > 0 && (
-                <div
-                  ref={stripRef}
-                  className={`${s.strip} ${allTiles ? s.stripAll : ""} ${dockSelf ? s.stripWithDock : ""}`}
-                  style={{
-                    ["--stripCols" as string]: String(Math.min(others.length, 4)),
-                    ["--stripColsNarrow" as string]: String(Math.min(others.length, 2)),
-                  }}
-                >
-                  {others.map((p) => (
-                    <div
-                      className={`${s.stripCell} ${p.isSelf && dockSelf ? s.stripCellDock : ""}`}
-                      key={p.id}
-                      onClick={p.isSelf && dockable ? () => setSelfRestored(dockSelf) : undefined}
-                      role={p.isSelf && dockable ? "button" : undefined}
-                      aria-label={p.isSelf && dockSelf ? "Restore my video" : p.isSelf ? "Dock my video" : undefined}
-                    >
-                      <Tile
-                        p={p}
-                        stream={
-                          p.isSelf ? (call.previewStream ?? call.localStream) ?? undefined : call.streams[p.id]?.cam
-                        }
-                        screen={p.isSelf ? undefined : call.streams[p.id]?.screen}
-                      />
+            <div className={s.fit} ref={fitRef}>
+              {(() => {
+                const GAP = 8;
+                const AR = 16 / 9;
+                // a couple of px of slack: the tiles are px-sized, and rounding
+                // must never make the grid one hair taller than the stage
+                const availW = Math.max(80, fit.w - 4);
+                const availH = Math.max(60, fit.h - 4);
+                const tileProps = (p: Participant) => ({
+                  p,
+                  stream:
+                    p.isSelf ? (call.previewStream ?? call.localStream) ?? undefined : call.streams[p.id]?.cam,
+                  screen: p.isSelf ? undefined : call.streams[p.id]?.screen,
+                  selected: selectedId === p.id,
+                  pinned: pinnedP?.id === p.id,
+                  onSelect: () => setSelectedId((v) => (v === p.id ? null : p.id)),
+                  onPin: () => setPinnedId((v) => (v === p.id ? null : p.id)),
+                  onFullscreen: () => void toggleFullscreen(p.id),
+                });
+
+                if (pinnedP && fit.w > 0) {
+                  // stage plus strip: strip on the right when the stage is wide,
+                  // along the bottom when it is tall
+                  const wide = fit.w >= fit.h * 1.15;
+                  const others = gridPeople.length;
+                  const stripW = wide ? Math.min(240, Math.max(150, Math.round(availW * 0.16))) : 0;
+                  const stripH = wide ? 0 : Math.min(132, Math.max(84, Math.round(availH * 0.2)));
+                  const mainW = wide ? availW - stripW - GAP : availW;
+                  const mainH = wide ? availH : availH - stripH - GAP;
+                  const mainTileW = Math.min(mainW, mainH * AR);
+                  const mainTileH = mainTileW / AR;
+                  const smallW = wide ? stripW : Math.min(stripH * AR, fit.w);
+                  const smallH = wide ? Math.min(smallW / AR, (availH - GAP * (others - 1)) / Math.max(1, others)) : smallW / AR;
+                  return (
+                    <div className={`${s.pinWrap} ${wide ? "" : s.pinWrapNarrow}`}>
+                      <div className={s.pinMain} style={{ width: mainW, height: mainH }}>
+                        <div className={s.tileBox} style={{ width: mainTileW, height: mainTileH }}>
+                          <Tile {...tileProps(pinnedP)} />
+                        </div>
+                      </div>
+                      {others > 0 && (
+                        <div
+                          className={s.pinStrip}
+                          style={wide ? { width: stripW } : { height: stripH }}
+                        >
+                          {gridPeople.map((p) => (
+                            <div
+                              className={s.tileBox}
+                              key={p.id}
+                              style={{ width: wide ? smallW : smallW, height: wide ? smallW / AR : smallH }}
+                            >
+                              <Tile {...tileProps(p)} compact />
+                            </div>
+                          ))}
+                        </div>
+                      )}
                     </div>
-                  ))}
-                  {needsMoreTile && (
-                    <button
-                      className={`${s.stripCell} ${s.moreTile}`}
-                      onClick={() => {
-                        setAllTiles(true);
-                        requestAnimationFrame(() => {
-                          if (stripRef.current) stripRef.current.scrollTop = 0;
-                        });
-                      }}
-                    >
-                      <span className={s.moreCount}>+{hiddenCount}</span>
-                      <span className={s.moreLabel}>more</span>
-                    </button>
-                  )}
-                </div>
-              )}
+                  );
+                }
+
+                // the grid: pick the column count that gives every tile the
+                // largest possible 16:9 area, then size them all the same
+                const n = Math.max(1, people.length);
+                let best = { cols: 1, rows: n, w: 0, h: 0, area: 0 };
+                // Meet spreads people sideways on a wide stage and stacks them
+                // on a tall one, so a two-person call is two tiles side by side
+                // in landscape and two rows in portrait.
+                const landscape = fit.w >= fit.h * 1.15;
+                const root = Math.ceil(Math.sqrt(n));
+                const from = landscape ? Math.min(n, root) : 1;
+                const to = landscape ? n : Math.min(n, root);
+                for (let cols = from; cols <= to; cols++) {
+                  const rows = Math.ceil(n / cols);
+                  const tw = Math.min(
+                    (availW - GAP * (cols - 1)) / cols,
+                    ((availH - GAP * (rows - 1)) / rows) * AR,
+                  );
+                  const th = tw / AR;
+                  if (tw <= 0 || th <= 0) continue;
+                  const area = tw * th;
+                  if (area > best.area + 0.5 || (Math.abs(area - best.area) <= 0.5 && rows < best.rows)) {
+                    best = { cols, rows, w: tw, h: th, area };
+                  }
+                }
+                return (
+                  <div
+                    className={s.meetGrid}
+                    style={{
+                      gridTemplateColumns: `repeat(${best.cols}, ${Math.floor(best.w)}px)`,
+                      gridAutoRows: `${Math.floor(best.h)}px`,
+                      gap: `${GAP}px`,
+                    }}
+                  >
+                    {people.map((p) => (
+                      <div className={s.tileBox} key={p.id}>
+                        <Tile {...tileProps(p)} />
+                      </div>
+                    ))}
+                  </div>
+                );
+              })()}
             </div>
-            {allTiles && (
-              <button
-                className={s.showLess}
-                onClick={() => {
-                  setAllTiles(false);
-                  if (stripRef.current) stripRef.current.scrollTop = 0;
-                }}
-              >
-                <Chevron className={s.showLessIcon} />
-                show less
-              </button>
-            )}
           </div>
         </div>
 
