@@ -527,8 +527,10 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                   const stripH = wide ? 0 : Math.min(132, Math.max(84, Math.round(availH * 0.2)));
                   const mainW = wide ? availW - stripW - GAP : availW;
                   const mainH = wide ? availH : availH - stripH - GAP;
-                  const mainTileW = Math.min(mainW, mainH * AR);
-                  const mainTileH = mainTileW / AR;
+                  // on a wide stage the pinned tile keeps its 16:9 shape; on a
+                  // portrait phone it fills the space and crops, like Meet
+                  const mainTileW = wide ? Math.min(mainW, mainH * AR) : mainW;
+                  const mainTileH = wide ? mainTileW / AR : mainH;
                   const smallW = wide ? stripW : Math.min(stripH * AR, fit.w);
                   const smallH = wide ? Math.min(smallW / AR, (availH - GAP * (others - 1)) / Math.max(1, others)) : smallW / AR;
                   return (
