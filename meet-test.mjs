@@ -29,6 +29,8 @@ const boxes = (p) => p.evaluate(() => {
 const shot = async (p, name) => { await p.screenshot({ path: `/downloads/${tag}-${name}.png` }); };
 
 const view = await join('Pawan', { width: 1366, height: 768 });
+view.setDefaultTimeout(8000);
+const phone0 = null;
 await shot(view, '1-grid');
 console.log('1', JSON.stringify(await boxes(view)));
 
@@ -109,8 +111,6 @@ await view.click('[aria-label="Pin"]');
 await view.waitForTimeout(800);
 await shot(view, '6-pinned');
 console.log('6pinned', JSON.stringify(await boxes(view)));
-await phone.waitForTimeout(500);
-await shot(phone, '6-phone-pinned');
 
 console.log('ERRORS', JSON.stringify(errs));
 await browser.close();
