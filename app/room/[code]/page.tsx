@@ -511,7 +511,10 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                   selected: selectedId === p.id,
                   pinned: pinnedP?.id === p.id,
                   onSelect: () => setSelectedId((v) => (v === p.id ? null : p.id)),
-                  onPin: () => setPinnedId((v) => (v === p.id ? null : p.id)),
+                  onPin: () => {
+                    setPinnedId((v) => (v === p.id ? null : p.id));
+                    setSelectedId(null);
+                  },
                   onFullscreen: () => void toggleFullscreen(p.id),
                 });
 
