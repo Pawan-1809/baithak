@@ -595,8 +595,10 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 // one person on a portrait phone fills the stage, cropping the
                 // sides, instead of sitting in a 16:9 letterbox
                 if (n === 1 && !landscape) {
+                  // the tile itself fills the stage and the video crops inside it,
+                  // so the name chip stays on screen
                   const th = availH;
-                  const tw = th * AR;
+                  const tw = availW;
                   return (
                     <div
                       className={s.meetGrid}
