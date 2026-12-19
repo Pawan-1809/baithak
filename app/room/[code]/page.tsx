@@ -101,7 +101,7 @@ function Tile({
       </span>
       {!showing && !p.camOn && (
         <span className={s.tileOffNote}>
-          <CamOff size={12} /> camera off
+          <CamOff size={12} /> Camera off
         </span>
       )}
       {selected && (
@@ -128,27 +128,27 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
 
   useEffect(() => {
     const fromQuery = new URLSearchParams(window.location.search).get("name");
-    const stored = localStorage.getItem("baithak:name");
+    const stored = localStorage.getItem("cove:name");
     const resolved = (fromQuery || stored || "").trim();
     if (resolved) {
-      localStorage.setItem("baithak:name", resolved);
+      localStorage.setItem("cove:name", resolved);
       setName(resolved);
       return;
     }
-    // no name is fine: walk in as Anonymous, like a stranger at a real baithak
+    // no name is fine: join as Anonymous
     setName(`Anonymous ${Math.random().toString(36).slice(2, 6)}`);
   }, []);
 
   if (!name) {
     const walk = () => {
       const chosen = nameDraft.trim() || `Anonymous ${Math.random().toString(36).slice(2, 6)}`;
-      localStorage.setItem("baithak:name", chosen);
+      localStorage.setItem("cove:name", chosen);
       setName(chosen);
     };
     return (
       <div className={s.gate}>
         <div className={`${s.gateCard} glass`}>
-          <span className={s.gateBrand}>Baithak</span>
+          <span className={s.gateBrand}>Cove</span>
           <h1 className={s.gateTitle}>Join {code}</h1>
           <p className={s.gateNote}>
             Your camera and mic start on. You can turn both off inside the room.
@@ -162,7 +162,7 @@ export default function RoomPage({ params }: { params: Promise<{ code: string }>
             autoFocus
           />
           <button className="btn btn-primary" onClick={walk}>
-            Walk in
+            Join room
           </button>
         </div>
       </div>
@@ -223,7 +223,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
 
   useEffect(() => {
     try {
-      const raw = localStorage.getItem(`baithak:pins:${code}`);
+      const raw = localStorage.getItem(`cove:pins:${code}`);
       if (raw) setPinned(JSON.parse(raw) as string[]);
     } catch {}
   }, [code]);
@@ -232,7 +232,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
     setPinned((prev) => {
       const next = prev.includes(id) ? prev.filter((p) => p !== id) : [...prev, id];
       try {
-        localStorage.setItem(`baithak:pins:${code}`, JSON.stringify(next));
+        localStorage.setItem(`cove:pins:${code}`, JSON.stringify(next));
       } catch {}
       return next;
     });
@@ -373,8 +373,8 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
   // the fallback softens the whole frame
   async function onBlur() {
     const mode = await call.toggleBlur();
-    if (mode === "portrait") setToast("Portrait blur on: you stay sharp, the room behind you does not.");
-    else if (mode === "soft") setToast("The segmentation model did not load here, so the whole frame is softened.");
+    if (mode === "portrait") setToast("Background blur on.");
+    else if (mode === "soft") setToast("Background blur on, soft mode: the background model did not load here.");
   }
 
   async function enterPip() {
@@ -394,19 +394,23 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
       setCopied(true);
       setTimeout(() => setCopied(false), 1600);
     } catch {
-      setToast("Copy failed, the room code is " + code);
+      setToast("Copy failed. The room code is " + code + ".");
     }
   }
 
   return (
     <div className={s.shell}>
       <header className={s.top}>
-        <span className={s.wordmark}>Baithak</span>
+        <span className={s.wordmark}>Cove</span>
         <span className={s.slash}>/</span>
         <span className={s.roomName}>{code}</span>
-        <button className={`${s.code} ${copied ? s.codeCopied : ""}`} onClick={copyLink}>
+        <button
+          className={`${s.code} ${copied ? s.codeCopied : ""}`}
+          onClick={copyLink}
+          aria-label={copied ? "Link copied" : "Copy invite link"}
+        >
           <Copy size={13} />
-          {copied ? "copied" : "invite"}
+          {copied ? "Copied" : "Copy link"}
         </button>
         <div className={s.topRight}>
           <span className={s.level} aria-hidden>
@@ -434,6 +438,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               className={`${s.tool} ${call.blurOn ? s.toolOn : ""}`}
               onClick={onBlur}
               aria-label={blurLabel}
+              aria-pressed={call.blurOn}
             >
               <Blur size={17} />
               <span className={s.tip}>{blurLabel}</span>
@@ -442,15 +447,20 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               <Board size={17} />
               <span className={s.tip}>Excalidraw</span>
             </button>
-            <button className={`${s.tool} ${s.toolDesktop}`} onClick={enterFullscreen} aria-label="Fullscreen">
+            <button className={s.tool} onClick={enterFullscreen} aria-label="Fullscreen">
               <Expand size={17} />
               <span className={s.tip}>Fullscreen</span>
             </button>
-            <button className={`${s.tool} ${s.toolDesktop}`} onClick={enterPip} aria-label="Picture in picture">
+            <button className={s.tool} onClick={enterPip} aria-label="Picture in picture">
               <Pip size={17} />
               <span className={s.tip}>Picture in picture</span>
             </button>
-            <button className={s.tool} onClick={flipTheme} aria-label="Switch theme">
+            <button
+              className={s.tool}
+              onClick={flipTheme}
+              aria-label={theme === "dark" ? "Switch to light mode" : "Switch to dark mode"}
+              aria-pressed={theme === "light"}
+            >
               {theme === "dark" ? <Sun size={17} /> : <Moon size={17} />}
               <span className={s.tip}>{theme === "dark" ? "Light mode" : "Dark mode"}</span>
             </button>
@@ -494,6 +504,19 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
 
       <div className={s.body}>
         <div className={s.stage}>
+          {call.status === "joining" && !call.error && (
+            <div className={s.stageState} role="status" aria-live="polite">
+              <p className={s.stageStateText}>Connecting…</p>
+            </div>
+          )}
+          {call.error && (
+            <div className={`${s.stageState} ${s.stageStateError}`} role="alert">
+              <p className={s.stageStateText}>{call.error}</p>
+              <button className="btn" onClick={() => window.location.reload()}>
+                Reload
+              </button>
+            </div>
+          )}
           <div className={s.frame}>
             <div className={s.fit} ref={fitRef}>
               {(() => {
@@ -663,7 +686,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
             {tab === "chat" &&
               (call.chat.length === 0 ? (
                 <p className={s.empty}>
-                  Nothing here yet. Messages land for everyone in the room, including people who join later.
+                  No messages yet. Say hello in the box below.
                 </p>
               ) : (
                 call.chat
@@ -694,13 +717,12 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 ))
               ))}
 
-            {call.aiError && <p className={s.aiWarn}>{call.aiError}</p>}
+      {call.aiError && <p className={s.aiWarn}>{call.aiError}</p>}
 
             {tab === "transcript" &&
               (call.transcript.length === 0 ? (
                 <p className={s.empty}>
-                  The transcript starts on its own once someone speaks. It runs in short slices from each
-                  microphone, so it keeps working when you are the only one talking.
+                  No transcript yet. It starts on its own when someone speaks.
                 </p>
               ) : (
                 call.transcript.map((l) => (
@@ -755,10 +777,19 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                   )}
                 </div>
               ) : (
-                <p className={s.empty}>
-                  Minutes appear once there is something to summarise. Nothing to press: they refresh as the
-                  call goes on and again when it ends.
-                </p>
+                <div className={s.emptyState}>
+                  <p className={s.empty}>
+                    No minutes yet. They appear while the call goes on.
+                  </p>
+                  <button
+                    className="btn btn-quiet"
+                    onClick={() => void call.writeMinutesNow()}
+                    disabled={call.minutesBusy}
+                    aria-busy={call.minutesBusy}
+                  >
+                    {call.minutesBusy ? "Writing…" : "Refresh minutes"}
+                  </button>
+                </div>
               ))}
           </div>
 
@@ -768,6 +799,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 value={draft}
                 onChange={(e) => setDraft(e.target.value)}
                 placeholder="Message everyone"
+                aria-label="Message everyone"
                 onKeyDown={(e) => {
                   if (e.key === "Enter" && draft.trim()) {
                     call.sendChat(draft);
@@ -777,7 +809,8 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
               />
               <button
                 className={s.send}
-                aria-label="Send"
+                aria-label="Send message"
+                disabled={!draft.trim()}
                 onClick={() => {
                   if (!draft.trim()) return;
                   call.sendChat(draft);
@@ -838,8 +871,7 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
         </div>
       </div>
 
-      {call.error && <div className={s.errorBar}>{call.error}</div>}
-      <div className={s.toasts}>{toast && <div className={s.toast}>{toast}</div>}</div>
+      <div className={s.toasts} aria-live="polite">{toast && <div className={s.toast}>{toast}</div>}</div>
     </div>
   );
 }

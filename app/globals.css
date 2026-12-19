@@ -1,6 +1,7 @@
-/* Baithak design tokens. One file to change the whole palette. */
+/* Cove design tokens. One file to change the whole palette, the spacing scale,
+   the type scale and the control sizes. Every component reads from here. */
 :root {
-  /* surfaces */
+  /* ---- surfaces ---- */
   --base: #0e0d0c;
   --base-2: #131211;
   --surface: #1a1817;
@@ -9,27 +10,30 @@
   --stage-edge: rgba(255, 255, 255, 0.07);
   --stage-inset: inset 0 1px 0 rgba(255, 255, 255, 0.045), inset 0 22px 48px -28px rgba(0, 0, 0, 0.9),
     0 1px 0 rgba(255, 255, 255, 0.03);
-
-  /* text */
-  --sheet: rgba(18, 17, 16, 0.94);
   /* the phone's own navigation bar sits inside the screen, not inside the page */
   --safe-b: env(safe-area-inset-bottom, 0px);
+  --sheet: rgba(18, 17, 16, 0.94);
+
+  /* ---- text ---- */
   --ink: #f3eee6;
   --ink-soft: #c6beb2;
   --ink-mute: #8b8276;
 
-  /* lines */
+  /* ---- lines ---- */
   --line: rgba(243, 238, 230, 0.09);
   --line-strong: rgba(243, 238, 230, 0.16);
 
-  /* accent */
+  /* ---- accent ---- */
   --amber: #e0913f;
   --amber-hot: #f0a35c;
   --amber-deep: #b45309;
+  --amber-hover: #c65d10;
   --amber-wash: rgba(224, 145, 63, 0.12);
   --danger: #c9563f;
+  --danger-hover: #b4462f;
+  --danger-wash: rgba(201, 86, 63, 0.16);
 
-  /* glass */
+  /* ---- glass ---- */
   --glass: rgba(26, 24, 22, 0.58);
   --glass-strong: rgba(26, 24, 22, 0.78);
   --glass-line: rgba(255, 255, 255, 0.09);
@@ -37,11 +41,46 @@
   --glass-shadow: 0 1px 1px rgba(0, 0, 0, 0.35), 0 18px 44px -22px rgba(0, 0, 0, 0.85);
   --blur: 12px;
 
+  /* ---- spacing scale, 4px base ---- */
+  --s-1: 4px;
+  --s-2: 8px;
+  --s-3: 12px;
+  --s-4: 16px;
+  --s-5: 20px;
+  --s-6: 24px;
+  --s-7: 32px;
+  --s-8: 40px;
+  --s-9: 56px;
+  --s-10: 72px;
+
+  /* ---- type scale ---- */
+  --fs-2xs: 11px;
+  --fs-xs: 12px;
+  --fs-sm: 13px;
+  --fs-md: 14px;
+  --fs-lg: 15px;
+  --fs-xl: 17px;
+  --fs-2xl: 20px;
+  --fs-3xl: 26px;
+  --fs-hero: clamp(40px, 6vw, 68px);
+  --lh-tight: 1.25;
+  --lh-body: 1.55;
+  --lh-loose: 1.65;
+  --tracking-caps: 0.09em;
+
+  /* ---- controls ---- */
+  --h-btn: 40px;
+  --h-input: 44px;
+  --h-ctl: 44px;
+  --h-ctl-lg: 50px;
+  --h-chip: 28px;
+  --h-tap: 44px; /* the smallest touch target we ship */
   --r-sm: 8px;
   --r-md: 12px;
   --r-lg: 18px;
   --r-pill: 999px;
 
+  /* ---- motion ---- */
   --ease: cubic-bezier(0.22, 0.61, 0.36, 1);
   --ease-out: cubic-bezier(0.16, 1, 0.3, 1);
   --t-fast: 140ms;
@@ -63,8 +102,8 @@ html, body {
   background: var(--base);
   color: var(--ink);
   font-family: var(--font-ui);
-  font-size: 15px;
-  line-height: 1.5;
+  font-size: var(--fs-lg);
+  line-height: var(--lh-body);
   -webkit-font-smoothing: antialiased;
   text-rendering: optimizeLegibility;
 }
@@ -99,6 +138,12 @@ input {
 
 h1, h2, h3 { margin: 0; font-weight: 500; }
 
+/* one focus ring, everywhere, keyboard only */
+:where(button, a, input, [tabindex]):focus-visible {
+  outline: 2px solid var(--amber-hot);
+  outline-offset: 2px;
+}
+
 /* ---------- glass ---------- */
 
 .glass {
@@ -115,36 +160,77 @@ h1, h2, h3 { margin: 0; font-weight: 500; }
   display: inline-flex;
   align-items: center;
   justify-content: center;
-  gap: 8px;
-  height: 40px;
-  padding: 0 18px;
+  gap: var(--s-2);
+  height: var(--h-btn);
+  padding: 0 var(--s-5);
   border-radius: var(--r-pill);
   border: 1px solid var(--line-strong);
   background: var(--surface-lift);
   color: var(--ink);
+  font-size: var(--fs-md);
   font-weight: 500;
   letter-spacing: -0.01em;
   transition: transform var(--t-fast) var(--ease), box-shadow var(--t) var(--ease),
-    background var(--t) var(--ease), border-color var(--t) var(--ease);
+    background var(--t) var(--ease), border-color var(--t) var(--ease), opacity var(--t) var(--ease);
 }
-.btn:hover { transform: translateY(-1px); border-color: rgba(243, 238, 230, 0.24); }
-.btn:active { transform: translateY(0) scale(0.985); }
-.btn:focus-visible { outline: 2px solid var(--amber); outline-offset: 2px; }
+.btn:hover:not(:disabled) { transform: translateY(-1px); border-color: rgba(243, 238, 230, 0.24); }
+.btn:active:not(:disabled) { transform: translateY(0) scale(0.985); }
+.btn:focus-visible { outline: 2px solid var(--amber-hot); outline-offset: 2px; }
+.btn:disabled { opacity: 0.45; cursor: not-allowed; transform: none; }
+.btn[aria-busy="true"] { cursor: progress; }
 
 .btn-primary {
   background: var(--amber-deep);
   border-color: rgba(240, 163, 92, 0.4);
   color: #fff6ec;
 }
-.btn-primary:hover { background: #c65d10; }
+.btn-primary:hover:not(:disabled) { background: var(--amber-hover); }
 
 .btn-quiet { background: transparent; border-color: transparent; }
-.btn-quiet:hover { background: var(--amber-wash); }
+.btn-quiet:hover:not(:disabled) { background: var(--amber-wash); }
+
+/* ---------- fields ---------- */
+
+.field-input {
+  width: 100%;
+  height: var(--h-input);
+  padding: 0 var(--s-4);
+  border-radius: var(--r-sm);
+  border: 1px solid var(--line);
+  background: rgba(255, 255, 255, 0.03);
+  outline: none;
+  transition: border-color var(--t) var(--ease), box-shadow var(--t) var(--ease);
+}
+.field-input::placeholder { color: var(--ink-mute); }
+.field-input:focus {
+  border-color: rgba(240, 163, 92, 0.6);
+  box-shadow: 0 0 0 3px var(--amber-wash);
+}
+.field-input[aria-invalid="true"] { border-color: rgba(201, 86, 63, 0.7); }
+
+.field-error {
+  margin: var(--s-2) 0 0;
+  font-size: var(--fs-sm);
+  color: #e6a596;
+}
+
+/* ---------- utilities ---------- */
 
 .rule { height: 1px; background: var(--line); border: 0; }
 .muted { color: var(--ink-mute); }
 .mono { font-family: var(--font-mono); font-variant-numeric: tabular-nums; }
 .serif { font-family: var(--font-display); }
+.sr-only {
+  position: absolute;
+  width: 1px;
+  height: 1px;
+  padding: 0;
+  margin: -1px;
+  overflow: hidden;
+  clip: rect(0, 0, 0, 0);
+  white-space: nowrap;
+  border: 0;
+}
 
 @media (prefers-reduced-motion: reduce) {
   *, *::before, *::after {
@@ -172,7 +258,9 @@ h1, h2, h3 { margin: 0; font-weight: 500; }
   --line-strong: rgba(25, 24, 22, 0.22);
   --amber: #b45309;
   --amber-hot: #c2410c;
+  --amber-deep: #b45309;
   --amber-wash: rgba(180, 83, 9, 0.10);
+  --danger-wash: rgba(201, 86, 63, 0.12);
   --glass: rgba(251, 248, 242, 0.72);
   --glass-strong: rgba(251, 248, 242, 0.86);
   --glass-line: rgba(25, 24, 22, 0.12);

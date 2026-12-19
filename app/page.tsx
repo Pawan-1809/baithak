@@ -4,9 +4,11 @@ import { useRouter } from "next/navigation";
 import { useState } from "react";
 import s from "./page.module.css";
 
+// room codes read as <word>-<number>, short enough to say out loud
+const WORDS = ["bay", "reef", "tide", "dune", "fern", "grove", "moss", "ridge", "stone", "wave"];
+
 function makeCode() {
-  const words = ["neem", "raag", "chai", "baag", "dhoop", "kalai", "mehfil", "kothi", "saanjh"];
-  const a = words[Math.floor(Math.random() * words.length)];
+  const a = WORDS[Math.floor(Math.random() * WORDS.length)];
   const n = Math.floor(100 + Math.random() * 900);
   return `${a}-${n}`;
 }
@@ -16,15 +18,16 @@ export default function Home() {
   const [name, setName] = useState("");
   const [code, setCode] = useState("");
 
+  const room = code.trim().toLowerCase().replace(/\s+/g, "-");
+  const canJoin = room.length > 0;
+
   function start() {
-    const room = makeCode();
     const q = name.trim() ? `?name=${encodeURIComponent(name.trim())}` : "";
-    router.push(`/room/${room}${q}`);
+    router.push(`/room/${makeCode()}${q}`);
   }
 
   function join() {
-    const room = code.trim().toLowerCase().replace(/\s+/g, "-");
-    if (!room) return;
+    if (!canJoin) return;
     const q = name.trim() ? `?name=${encodeURIComponent(name.trim())}` : "";
     router.push(`/room/${room}${q}`);
   }
@@ -32,8 +35,8 @@ export default function Home() {
   return (
     <div className={s.page}>
       <header className={s.top}>
-        <span className={s.wordmark}>Baithak</span>
-        <span className={s.topNote}>no sign-up, no install</span>
+        <span className={s.wordmark}>Cove</span>
+        <span className={s.topNote}>No sign-up, no install</span>
       </header>
 
       <main className={s.main}>
@@ -63,9 +66,10 @@ export default function Home() {
 
         <section className={`${s.card} frost`}>
           <div className={s.field}>
-            <div className={s.label}>Your name</div>
+            <label className={s.label} htmlFor="your-name">Your name</label>
             <input
-              className={s.input}
+              id="your-name"
+              className="field-input"
               value={name}
               onChange={(e) => setName(e.target.value)}
               placeholder="What should people call you"
@@ -74,29 +78,30 @@ export default function Home() {
           </div>
           <div className={s.actions}>
             <button className="btn btn-primary" onClick={start}>
-              Start a room
+              New room
             </button>
           </div>
           <div className={s.or}>or join one</div>
           <div className={s.field}>
-            <div className={s.label}>Room code</div>
+            <label className={s.label} htmlFor="room-code">Room code</label>
             <input
-              className={s.input}
+              id="room-code"
+              className="field-input"
               value={code}
               onChange={(e) => setCode(e.target.value)}
               onKeyDown={(e) => e.key === "Enter" && join()}
-              placeholder="neem-412"
+              placeholder="bay-412"
               autoComplete="off"
               spellCheck={false}
             />
           </div>
           <div className={s.actions}>
-            <button className="btn" onClick={join}>
-              Join
+            <button className="btn" onClick={join} disabled={!canJoin}>
+              Join room
             </button>
           </div>
           <p className={s.foot}>
-            The room link is the invite. Whoever has it can walk in.
+            The room link is the invite. Anyone with it can join.
           </p>
         </section>
       </main>

@@ -12,3 +12,4 @@ shot.mjs
 live-test.mjs
 debug-sfu.mjs
 board-test.mjs
+.env*
