@@ -592,6 +592,22 @@ function Room({ code, name, onLeave }: { code: string; name: string; onLeave: ()
                 // in landscape and two rows in portrait.
                 const landscape = fit.w >= fit.h * 1.15;
                 const root = Math.ceil(Math.sqrt(n));
+                // one person on a portrait phone fills the stage, cropping the
+                // sides, instead of sitting in a 16:9 letterbox
+                if (n === 1 && !landscape) {
+                  const th = availH;
+                  const tw = th * AR;
+                  return (
+                    <div
+                      className={s.meetGrid}
+                      style={{ gridTemplateColumns: `${Math.floor(tw)}px`, gridAutoRows: `${Math.floor(th)}px` }}
+                    >
+                      <div className={s.tileBox} key={people[0].id}>
+                        <Tile {...tileProps(people[0])} />
+                      </div>
+                    </div>
+                  );
+                }
                 const from = landscape ? Math.min(n, root) : 1;
                 const to = landscape ? n : Math.min(n, root);
                 for (let cols = from; cols <= to; cols++) {
