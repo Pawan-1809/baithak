@@ -1,10 +1,8 @@
-# Baithak
+# Cove
 
 A video room built from scratch: rooms, camera and mic, screen share, chat with pinned messages, live transcription, and minutes that write themselves while the meeting is still going.
 
-Live: **https://baithak-five-tau.vercel.app**
-
-"Baithak" is Hindi for a sitting, a gathering of people in one place.
+Live: **https://cove-meet.vercel.app**
 
 ## What it does
 

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'sd-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: [
   '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
@@ -25,6 +25,6 @@ const spot = await viewer.evaluate(() => {
   return { chip: s?.querySelector('[class*="chip"]')?.textContent?.trim(), videoW: vid?.videoWidth ?? 0, videoH: vid?.videoHeight ?? 0 };
 });
 console.log('DESK-SPOT', JSON.stringify(spot));
-await viewer.screenshot({ path: '/downloads/baithak-crowd-share-desktop.png' });
+await viewer.screenshot({ path: '/downloads/cove-crowd-share-desktop.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0, 3)));
 await browser.close();

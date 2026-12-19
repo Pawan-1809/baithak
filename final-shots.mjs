@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'fin-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const errs = [];
@@ -15,14 +15,14 @@ const state = async (p) => p.evaluate(() => ({
   widths: [...document.querySelectorAll('video')].map(v => v.videoWidth),
 }));
 console.log('A', JSON.stringify(await state(a)), 'B', JSON.stringify(await state(b)));
-await a.screenshot({ path: '/downloads/baithak-final-desktop-dark.png' });
+await a.screenshot({ path: '/downloads/cove-final-desktop-dark.png' });
 // chat + minutes open
 await a.evaluate(() => { const btns=[...document.querySelectorAll('button')]; btns.find(x=>x.getAttribute('aria-label')?.toLowerCase().includes('chat'))?.click(); });
 await a.waitForTimeout(1200);
-await a.screenshot({ path: '/downloads/baithak-final-desktop-panel.png' });
+await a.screenshot({ path: '/downloads/cove-final-desktop-panel.png' });
 await a.evaluate(() => { const btns=[...document.querySelectorAll('button')]; btns.find(x=>x.getAttribute('aria-label')?.toLowerCase().includes('theme'))?.click(); });
 await a.waitForTimeout(900);
-await a.screenshot({ path: '/downloads/baithak-final-desktop-light.png' });
+await a.screenshot({ path: '/downloads/cove-final-desktop-light.png' });
 // phone 390
 const ctxC = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
 const c = await ctxC.newPage(); c.on('pageerror', e => errs.push('C ' + e.message));
@@ -33,6 +33,6 @@ const audit = await c.evaluate(() => {
     return { label: b.getAttribute('aria-label'), visible: cs.display!=='none' && r.width>0, w: Math.round(r.width) }; });
 });
 console.log('PHONE', JSON.stringify(audit));
-await c.screenshot({ path: '/downloads/baithak-final-phone.png' });
+await c.screenshot({ path: '/downloads/cove-final-phone.png' });
 console.log('ERRORS', JSON.stringify(errs));
 await browser.close();

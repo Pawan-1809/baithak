@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'tq-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const mctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 720 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -36,7 +36,7 @@ await phone.mouse.move(c.x, c.y);
 await phone.mouse.wheel(0, 120);
 await phone.waitForTimeout(400);
 console.log('AFTER-WHEEL', JSON.stringify(await info()));
-await phone.screenshot({ path: '/downloads/baithak-touch-scrolled.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-scrolled.png' });
 await phone.evaluate(() => { document.querySelector('[class*="strip"]').style.maxHeight = ''; });
 await phone.waitForTimeout(300);
 for (let i = 1; i <= 4; i++) {
@@ -53,6 +53,6 @@ for (let i = 1; i <= 4; i++) {
   });
   console.log('CYCLE-' + i, JSON.stringify(self));
 }
-await phone.screenshot({ path: '/downloads/baithak-touch-cycles.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-cycles.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0,3)));
 await browser.close();

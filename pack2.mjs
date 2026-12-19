@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'pn-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const mctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 720 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -41,7 +41,7 @@ const audit = () => phone.evaluate(() => {
 });
 await phone.waitForTimeout(3500);
 console.log('AT-7', JSON.stringify(await audit()));
-await phone.screenshot({ path: '/downloads/baithak-pack-7.png' });
+await phone.screenshot({ path: '/downloads/cove-pack-7.png' });
 await phone.evaluate(() => document.querySelector('[class*="moreTile"]')?.click());
 await phone.waitForTimeout(700);
 const expanded = await phone.evaluate(() => {
@@ -60,7 +60,7 @@ const expanded = await phone.evaluate(() => {
   };
 });
 console.log('EXPANDED', JSON.stringify(expanded));
-await phone.screenshot({ path: '/downloads/baithak-pack-7-all.png' });
+await phone.screenshot({ path: '/downloads/cove-pack-7-all.png' });
 await phone.evaluate(() => document.querySelector('[class*="showLess"]')?.click());
 await phone.waitForTimeout(600);
 console.log('AFTER-SHOW-LESS', JSON.stringify(await phone.evaluate(() => ({
@@ -71,6 +71,6 @@ console.log('AFTER-SHOW-LESS', JSON.stringify(await phone.evaluate(() => ({
 await pages[4].close(); await pages[5].close();
 await phone.waitForTimeout(2500);
 console.log('AT-5', JSON.stringify(await audit()));
-await phone.screenshot({ path: '/downloads/baithak-pack-5.png' });
+await phone.screenshot({ path: '/downloads/cove-pack-5.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0,3)));
 await browser.close();

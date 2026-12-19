@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'tz-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 560 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -30,7 +30,7 @@ const centre = (sel) => phone.evaluate((q) => {
 }, sel);
 
 console.log('COLLAPSED', JSON.stringify(await info()));
-await phone.screenshot({ path: '/downloads/baithak-touch-collapsed.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-collapsed.png' });
 
 const moreC = await centre('[class*="moreTile"]');
 if (moreC) {
@@ -44,7 +44,7 @@ const stripBox = await centre('[class*="strip"]');
 await cdp.send('Input.synthesizeScrollGesture', { x: stripBox.x, y: stripBox.y, xDistance: 0, yDistance: -200, gestureSourceType: 'touch', speed: 700, repeatCount: 2 });
 await phone.waitForTimeout(700);
 console.log('AFTER-TOUCH-SWIPE', JSON.stringify(await info()));
-await phone.screenshot({ path: '/downloads/baithak-touch-scrolled.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-scrolled.png' });
 
 for (let i = 1; i <= 4; i++) {
   const dockC = await centre('[class*="stripCellDock"]');
@@ -60,6 +60,6 @@ for (let i = 1; i <= 4; i++) {
   });
   console.log('CYCLE-' + i, JSON.stringify(self));
 }
-await phone.screenshot({ path: '/downloads/baithak-touch-cycles.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-cycles.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0, 4)));
 await browser.close();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'dk2-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 780 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -26,12 +26,12 @@ for (const n of ['Rhea','Aditi','Kabir','Meera']) {
 }
 await phone.waitForTimeout(4000);
 console.log('AT-5', JSON.stringify(await state()));
-await phone.screenshot({ path: '/downloads/baithak-dock-docked.png' });
+await phone.screenshot({ path: '/downloads/cove-dock-docked.png' });
 // tap to restore into the grid
 await phone.locator('[class*="dock"]').first().tap();
 await phone.waitForTimeout(700);
 console.log('RESTORED', JSON.stringify(await state()));
-await phone.screenshot({ path: '/downloads/baithak-dock-restored.png' });
+await phone.screenshot({ path: '/downloads/cove-dock-restored.png' });
 // tap own tile to dock again
 await phone.locator('[aria-label="Dock my video"]').first().tap();
 await phone.waitForTimeout(700);

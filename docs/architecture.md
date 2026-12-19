@@ -1,6 +1,6 @@
 # Architecture
 
-Baithak is one Next.js app on Vercel. Three services do the work: Cloudflare's Realtime SFU moves media, Firebase's Realtime Database carries signalling and the room document, and Google's Gemini turns speech into text and text into minutes. The App Secret and the API key live on the server only.
+Cove is one Next.js app on Vercel. Three services do the work: Cloudflare's Realtime SFU moves media, Firebase's Realtime Database carries signalling and the room document, and Google's Gemini turns speech into text and text into minutes. The App Secret and the API key live on the server only.
 
 ```
                       +-------------------------------+

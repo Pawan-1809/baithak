@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'tw-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 720 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -24,7 +24,7 @@ const info = () => phone.evaluate(() => {
            more: document.querySelector('[class*="moreCount"]')?.textContent ?? null };
 });
 console.log('COLLAPSED', JSON.stringify(await info()));
-await phone.screenshot({ path: '/downloads/baithak-touch-collapsed.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-collapsed.png' });
 await phone.evaluate(() => document.querySelector('[class*="moreTile"]')?.click());
 await phone.waitForTimeout(800);
 console.log('EXPANDED', JSON.stringify(await info()));
@@ -33,7 +33,7 @@ console.log('STRIP-CENTRE', JSON.stringify(c));
 await cdp.send('Input.synthesizeScrollGesture', { x: c.x, y: c.y, xDistance: 0, yDistance: -180, gestureSourceType: 'touch', speed: 600, repeatCount: 3 });
 await phone.waitForTimeout(600);
 console.log('AFTER-TOUCH-SWIPE', JSON.stringify(await info()));
-await phone.screenshot({ path: '/downloads/baithak-touch-scrolled.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-scrolled.png' });
 for (let i = 1; i <= 4; i++) {
   await phone.evaluate(() => {
     const el = document.querySelector('[class*="stripCellDock"]') || document.querySelector('[aria-label="Dock my video"]');
@@ -48,6 +48,6 @@ for (let i = 1; i <= 4; i++) {
   });
   console.log('CYCLE-' + i, JSON.stringify(self));
 }
-await phone.screenshot({ path: '/downloads/baithak-touch-cycles.png' });
+await phone.screenshot({ path: '/downloads/cove-touch-cycles.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0, 3)));
 await browser.close();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'cw-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: [
   '--use-fake-device-for-media-stream', '--use-fake-ui-for-media-stream',
@@ -36,7 +36,7 @@ const scroll = await phone.evaluate(() => {
   return { scrollable: s.scrollHeight > s.clientHeight, before, after: s.scrollTop };
 });
 console.log('SCROLL', JSON.stringify(scroll));
-await phone.screenshot({ path: '/downloads/baithak-crowd-all.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-all.png' });
 await moreBtn.tap();
 await phone.waitForTimeout(500);
 
@@ -51,7 +51,7 @@ const check = (p) => p.evaluate(() => {
 });
 console.log('PHONE-SPOT', JSON.stringify(await check(phone)));
 console.log('DESK-SPOT', JSON.stringify(await check(desk)));
-await phone.screenshot({ path: '/downloads/baithak-crowd-share-phone.png' });
-await desk.screenshot({ path: '/downloads/baithak-crowd-share-desktop.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-share-phone.png' });
+await desk.screenshot({ path: '/downloads/cove-crowd-share-desktop.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0, 4)));
 await browser.close();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'bk-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream','--autoplay-policy=no-user-gesture-required'] });
 async function join(name) {
@@ -36,10 +36,10 @@ await a.waitForTimeout(120);
 await a.mouse.up();
 await a.waitForTimeout(2500);
 await a.waitForTimeout(3000);
-await a.screenshot({ path: '/downloads/baithak-board3-a.png' });
+await a.screenshot({ path: '/downloads/cove-board3-a.png' });
 
 await b.click('button[aria-label="Whiteboard"]');
 await b.waitForTimeout(5000);
-await b.screenshot({ path: '/downloads/baithak-board3-b.png' });
+await b.screenshot({ path: '/downloads/cove-board3-b.png' });
 console.log(JSON.stringify({ room, probe }, null, 1));
 await browser.close();

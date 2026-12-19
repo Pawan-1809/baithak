@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'bl-' + Math.random().toString(36).slice(2, 6);
 const args = [
   '--use-fake-device-for-media-stream',
@@ -22,7 +22,7 @@ const mk = async (name) => {
 const a = await mk('Pawan');
 const b = await mk('Rhea');
 await a.waitForTimeout(3000);
-await a.screenshot({ path: '/downloads/baithak-blur-before.png' });
+await a.screenshot({ path: '/downloads/cove-blur-before.png' });
 
 const t0 = Date.now();
 await a.locator('button[aria-label="Blur background"]').click();
@@ -31,9 +31,9 @@ const toast = await a.evaluate(() => document.querySelector('[class*="toast"]')?
 const label = await a.evaluate(() => document.querySelector('button[aria-label*="blur" i]')?.getAttribute('aria-label'));
 console.log('TOAST', JSON.stringify(toast), 'LABEL', JSON.stringify(label), 'ms', Date.now() - t0);
 await a.waitForTimeout(1500);
-await a.screenshot({ path: '/downloads/baithak-blur-portrait-self.png' });
+await a.screenshot({ path: '/downloads/cove-blur-portrait-self.png' });
 await b.waitForTimeout(1500);
-await b.screenshot({ path: '/downloads/baithak-blur-portrait-remote.png' });
+await b.screenshot({ path: '/downloads/cove-blur-portrait-remote.png' });
 
 // does the remote actually receive a moving video track (the canvas), not a frozen frame
 const remote = await b.evaluate(() => [...document.querySelectorAll('video')].map((v) => ({ w: v.videoWidth, h: v.videoHeight, rs: v.readyState })));

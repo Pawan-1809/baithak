@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'sh-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({ permissions: ['camera','microphone'], viewport: { width: 390, height: 844 }, isMobile: true, hasTouch: true, deviceScaleFactor: 2 });
@@ -25,19 +25,19 @@ const geom = () => page.evaluate(() => {
 });
 
 console.log('CLOSED', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-sheet-closed.png' });
+await page.screenshot({ path: '/downloads/cove-sheet-closed.png' });
 
 // tap chat in the bottom bar
 await page.locator('[class*="controls"] button[aria-label="Chat"]').tap();
 await page.waitForTimeout(600);
 console.log('HALF', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-sheet-half.png' });
+await page.screenshot({ path: '/downloads/cove-sheet-half.png' });
 
 // expand
 await page.getByRole('button', { name: 'Expand panel' }).tap();
 await page.waitForTimeout(600);
 console.log('FULL', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-sheet-full.png' });
+await page.screenshot({ path: '/downloads/cove-sheet-full.png' });
 
 // back down
 await page.getByRole('button', { name: 'Collapse panel' }).tap();
@@ -66,7 +66,7 @@ console.log('AFTER-OUTSIDE-TAP', JSON.stringify(await geom()));
 // minutes through the overflow menu
 await page.getByRole('button', { name: 'More controls' }).tap();
 await page.waitForTimeout(400);
-await page.screenshot({ path: '/downloads/baithak-phone-menu.png' });
+await page.screenshot({ path: '/downloads/cove-phone-menu.png' });
 await page.locator('[class*="menuItem"]', { hasText: 'Minutes' }).tap();
 await page.waitForTimeout(900);
 const tabState = await page.evaluate(() => {
@@ -74,7 +74,7 @@ const tabState = await page.evaluate(() => {
   return { activeTab: on?.textContent?.trim(), body: document.querySelector('[class*="railBody"]')?.textContent?.slice(0, 60) };
 });
 console.log('MINUTES', JSON.stringify(tabState), JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-sheet-minutes.png' });
+await page.screenshot({ path: '/downloads/cove-sheet-minutes.png' });
 
 // tap targets in the sheet head
 const targets = await page.evaluate(() => {

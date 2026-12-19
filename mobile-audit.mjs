@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'ma-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 for (const w of [390, 360]) {
@@ -23,7 +23,7 @@ for (const w of [390, 360]) {
     return { barRight: Math.round(r.right), viewport: window.innerWidth, scrollW: document.documentElement.scrollWidth };
   });
   console.log(JSON.stringify({ w, buttons, overflow }));
-  await page.screenshot({ path: `/downloads/baithak-phone-${w}.png` });
+  await page.screenshot({ path: `/downloads/cove-phone-${w}.png` });
   await ctx.close();
 }
 await browser.close();

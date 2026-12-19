@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'cr-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({
   args: [
@@ -42,22 +42,22 @@ const layout = (p) => p.evaluate(() => {
 // one phone participant is the one we photograph
 const phone = await join(names[0], true);
 console.log('1', JSON.stringify(await layout(phone)));
-await phone.screenshot({ path: '/downloads/baithak-crowd-1.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-1.png' });
 
 const two = await join(names[1], true);
 await phone.waitForTimeout(2500);
 console.log('2', JSON.stringify(await layout(phone)));
-await phone.screenshot({ path: '/downloads/baithak-crowd-2.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-2.png' });
 
 for (const n of names.slice(2, 5)) { await join(n, false, { width: 1100, height: 700 }); }
 await phone.waitForTimeout(4000);
 console.log('5', JSON.stringify(await layout(phone)));
-await phone.screenshot({ path: '/downloads/baithak-crowd-5.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-5.png' });
 
 for (const n of names.slice(5, 9)) { await join(n, false, { width: 1000, height: 640 }); }
 await phone.waitForTimeout(5000);
 console.log('9', JSON.stringify(await layout(phone)));
-await phone.screenshot({ path: '/downloads/baithak-crowd-9.png' });
+await phone.screenshot({ path: '/downloads/cove-crowd-9.png' });
 
 // open the +N view and confirm it scrolls
 const more = await phone.locator('[class*="moreTile"]').first();
@@ -72,7 +72,7 @@ if (await more.count()) {
     return { canScroll: s.scrollHeight > s.clientHeight, before, after: s.scrollTop, h: Math.round(s.clientHeight) };
   });
   console.log('ALL-SCROLL', JSON.stringify(scrolled));
-  await phone.screenshot({ path: '/downloads/baithak-crowd-9-all.png' });
+  await phone.screenshot({ path: '/downloads/cove-crowd-9-all.png' });
   await phone.locator('[class*="moreTile"]').first().tap();
   await phone.waitForTimeout(500);
 }
@@ -85,6 +85,6 @@ await desk.waitForTimeout(2500);
 await sharer.locator('button[aria-label="Share screen"]').click();
 await desk.waitForTimeout(4500);
 console.log('DESK-SHARE', JSON.stringify(await layout(desk)));
-await desk.screenshot({ path: '/downloads/baithak-crowd-desktop-share.png' });
+await desk.screenshot({ path: '/downloads/cove-crowd-desktop-share.png' });
 console.log('ERRORS', JSON.stringify(errs.slice(0, 5)));
 await browser.close();

@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'an-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({ args: ['--use-fake-device-for-media-stream','--use-fake-ui-for-media-stream'] });
 const ctx = await browser.newContext({
@@ -39,12 +39,12 @@ const geom = () => page.evaluate(() => {
 });
 
 console.log('CLOSED', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-android-closed.png' });
+await page.screenshot({ path: '/downloads/cove-android-closed.png' });
 
 await page.locator('[class*="controls"] button[aria-label="Chat"]').tap();
 await page.waitForTimeout(600);
 console.log('HALF', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-android-half.png' });
+await page.screenshot({ path: '/downloads/cove-android-half.png' });
 
 await page.locator('[class*="controls"] button[aria-label="Camera off"]').tap();
 await page.waitForTimeout(400);
@@ -56,7 +56,7 @@ await page.waitForTimeout(400);
 await page.getByRole('button', { name: 'Expand panel' }).tap();
 await page.waitForTimeout(700);
 console.log('EXPANDED', JSON.stringify(await geom()));
-await page.screenshot({ path: '/downloads/baithak-android-expanded.png' });
+await page.screenshot({ path: '/downloads/cove-android-expanded.png' });
 
 await page.getByRole('button', { name: 'Collapse panel' }).tap();
 await page.waitForTimeout(700);

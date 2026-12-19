@@ -1,5 +1,5 @@
 import { chromium } from 'playwright';
-const base = 'https://baithak-five-tau.vercel.app';
+const base = 'https://cove-meet.vercel.app';
 const room = 'ft-' + Math.random().toString(36).slice(2, 6);
 const browser = await chromium.launch({
   args: [
@@ -28,13 +28,13 @@ await a.page.click('button[aria-label="Blur camera"]');
 await a.page.waitForTimeout(4000);
 const blurState = await a.page.evaluate(() => document.body.innerHTML.includes('Blur off'));
 const afterBlur = await b.page.evaluate(() => [...document.querySelectorAll('video')].map(v => v.videoWidth));
-await b.page.screenshot({ path: '/downloads/baithak-blur-remote.png' });
+await b.page.screenshot({ path: '/downloads/cove-blur-remote.png' });
 
 // screen share on A
 await a.page.click('button[aria-label="Share screen"]');
 await a.page.waitForTimeout(6000);
 const presenting = await b.page.evaluate(() => document.body.innerText.includes('presenting'));
-await b.page.screenshot({ path: '/downloads/baithak-share-remote.png' });
+await b.page.screenshot({ path: '/downloads/cove-share-remote.png' });
 
 // fullscreen on A
 await a.page.click('button[aria-label="Fullscreen"]');
